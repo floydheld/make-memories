@@ -8,7 +8,7 @@ An Android app for sorting photos and videos into albums. Browse a folder on the
 - Fast browsing: tap the sides to step, hold to fly through, pinch and double tap to zoom
 - Destination folders by year and event date; folders whose date fits the photo are offered first, recent ones a tap away
 - Moves related files along (RAW files, sidecars), renames on name clashes, renames event folders to the right date
-- Date and place under each photo, from its metadata, file name or file dates; set a missing date, rotate losslessly
+- Date and place above each photo, from its metadata, file name or file dates; set a missing date, rotate losslessly
 - Optional [Immich](https://immich.app) jobs: rescans, descriptions from folder names, albums
 - A home screen widget with memories from Immich
 
