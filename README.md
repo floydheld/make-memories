@@ -2,6 +2,8 @@
 
 An Android app for sorting photos and videos into albums. Browse a folder on the phone or on a network share (SMB), and for each photo decide where it belongs: swipe up to mark it for an event folder like `2024/2024.05.01 Rome`, swipe down to mark it for deletion. The marks are applied together at the end, so nothing is touched until you say so.
 
+<img src="docs/screenshot.jpg" alt="A photo of Neuschwanstein Castle in the app: its folder, file name, date and place above it, the folder it may go to below, the previous photo (marked) and the next one at the bottom" width="270">
+
 - Photos and videos (JPEG, HEIC, PNG, WebP, GIF, MP4, MOV) from folders on the phone and on SMB shares
 - Fast browsing: tap the sides to step, hold to fly through, pinch and double tap to zoom
 - Destination folders by year and event date; folders whose date fits the photo are offered first, recent ones a tap away
@@ -25,4 +27,4 @@ The APKs are signed with the app's own key, SHA-256 fingerprint:
 
 ## Licence
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). The photos in the screenshot are from Wikimedia Commons, CC0 (main photo: [Neuschwanstein 130713](https://commons.wikimedia.org/wiki/File:Neuschwanstein_130713.JPG) by Angela Huster).
