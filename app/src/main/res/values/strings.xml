@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">make memories</string>
+    <string name="widget_description">Today years ago or recently added, from Immich: tap for the photo, the corner for the timeline, the sides for the previous and next</string>
+</resources>

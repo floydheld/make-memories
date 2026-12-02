@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the preview of the photo before or after, beside its arrow: its rounded corners (the picture is clipped to them) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="6dp" />
+    <solid android:color="#33000000" />
+</shape>

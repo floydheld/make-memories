@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Always portrait. The photo info on a band of its own up to the top edge. Below it the folders to tap, all at the bottom where the thumb
+     reaches: the shortcuts, those matching the photo's date, the recent ones (the one used last last); then the buttons. A new folder is made in a dialog. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical">
+
+    <!-- the photo info, as in the gallery, on a raised band reaching the sides and the top (the top padding comes with the insets) -->
+    <FrameLayout
+        android:id="@+id/headerBand"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/mmSurfaceRaised"
+        android:paddingHorizontal="20dp"
+        android:paddingBottom="14dp">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/photo_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
+    <!-- the sections sit at the bottom; when they don't fit, they scroll. A tap on a folder moves the photo there, holding it renames the
+         folder first. The chips of each row stretch over the whole width (FillRows). -->
+    <ScrollView
+        android:id="@+id/sections"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="12dp">
+
+            <!-- the shortcuts from settings, like "<year> misto", in the photo's year -->
+            <TextView
+                android:id="@+id/shortcutLabel"
+                style="@style/MoveSection"
+                android:text="Shortcuts" />
+
+            <io.github.floydheld.makememories.FillRows
+                android:id="@+id/shortcuts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- while the matching folders are looked up, which can take a while on a share; the rest of the screen can be used meanwhile -->
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/chipsLoading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorSize="28dp" />
+
+            <TextView
+                android:id="@+id/chipsLoadingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_horizontal"
+                android:text="Looking for folders that match the photo's date"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/matchLabel"
+                style="@style/MoveSection"
+                android:text="Matching the date" />
+
+            <io.github.floydheld.makememories.FillRows
+                android:id="@+id/matches"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/recentLabel"
+                style="@style/MoveSection"
+                android:text="Recent" />
+
+            <io.github.floydheld.makememories.FillRows
+                android:id="@+id/recent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutline" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="10dp">
+
+        <Button
+            android:id="@+id/cancel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:text="Cancel" />
+
+        <Button
+            android:id="@+id/browse"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:text="Browse" />
+
+        <Button
+            android:id="@+id/newFolder"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="2"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:text="New folder" />
+    </LinearLayout>
+</LinearLayout>

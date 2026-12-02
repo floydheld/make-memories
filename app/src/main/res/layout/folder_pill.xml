@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pill in the gallery (see MainActivity.FolderPill): an icon, and a folder named like in the move window, its destination and below
+     that the folder; see-through, the photo isn't kept clear of it. It turns with the phone (see MainActivity.onTurned). -->
+<io.github.floydheld.makememories.TurnFrame xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|end"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/pill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/pill_bg"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="15dp"
+        android:paddingTop="7.5dp"
+        android:paddingEnd="17.5dp"
+        android:paddingBottom="7.5dp">
+
+        <ImageView
+            android:id="@+id/pillIcon"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_arrow_forward" />
+
+        <LinearLayout
+            android:id="@+id/pillText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7.5dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pillRoot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxWidth="150dp"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/pillName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="start"
+                android:maxWidth="150dp"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+</io.github.floydheld.makememories.TurnFrame>

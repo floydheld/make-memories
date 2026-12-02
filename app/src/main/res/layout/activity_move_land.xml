@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The move window for a photo shown sideways (see activity_move.xml for the parts): in landscape, in two columns. On the left the photo info
+     on its band, on the right at the bottom where the thumb reaches the buttons. The shortcuts, the folders matching the date and the recent
+     ones flow over all the room left in both columns (see ColumnFlow): the last ones right above the buttons, the first ones up into the left
+     column when the right one is full. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <!-- its areas are set from MoveActivity, from where the columns, the band and the buttons are -->
+    <io.github.floydheld.makememories.ColumnFlow
+        android:id="@+id/flow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- the shortcuts from settings, like "<year> misto", in the photo's year -->
+        <TextView
+            android:id="@+id/shortcutLabel"
+            style="@style/MoveSection"
+            android:text="Shortcuts" />
+
+        <!-- while the matching folders are looked up, which can take a while on a share; the rest of the screen can be used meanwhile -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/chipsLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:indeterminate="true"
+            android:visibility="gone"
+            app:indicatorSize="28dp" />
+
+        <TextView
+            android:id="@+id/chipsLoadingText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_horizontal"
+            android:text="Looking for folders that match the photo's date"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/matchLabel"
+            style="@style/MoveSection"
+            android:text="Matching the date" />
+
+        <TextView
+            android:id="@+id/recentLabel"
+            style="@style/MoveSection"
+            android:text="Recent" />
+    </io.github.floydheld.makememories.ColumnFlow>
+
+    <!-- above the folders; touches beside the band and the buttons go through to them -->
+    <LinearLayout
+        android:id="@+id/columns"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/leftColumn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.4"
+            android:orientation="vertical">
+
+            <!-- the photo info, as in the gallery, on a raised band reaching the sides and the top (the top padding comes with the insets) -->
+            <FrameLayout
+                android:id="@+id/headerBand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/mmSurfaceRaised"
+                android:paddingHorizontal="20dp"
+                android:paddingBottom="14dp">
+
+                <include
+                    android:id="@+id/header"
+                    layout="@layout/photo_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="?attr/colorOutline" />
+
+        <LinearLayout
+            android:id="@+id/rightColumn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="bottom"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp">
+
+            <!-- in two rows, so each is easy to hit: the new folder, then Cancel and Browse -->
+            <LinearLayout
+                android:id="@+id/buttons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/newFolder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="New folder" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/cancel"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Cancel" />
+
+                    <Button
+                        android:id="@+id/browse"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="Browse" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

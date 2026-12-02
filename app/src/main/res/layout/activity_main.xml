@@ -1,0 +1,553 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every element keeps its place on the phone. For landscape photos the photo turns 90°; what lies over it, the touch directions and the
+     popup turn with it, or with the phone (see MainActivity.applyTurn). The layout itself doesn't. The photo is centered on the screen unless
+     that would put it under the info box (see fitRect). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/mmBackdrop"
+    android:clipChildren="false"
+    android:keepScreenOn="true">
+
+    <io.github.floydheld.makememories.SidewaysFrame
+        android:id="@+id/photoFrame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <io.github.floydheld.makememories.ZoomImageView
+                android:id="@+id/image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/video"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone"
+                app:resize_mode="fit"
+                app:shutter_background_color="#FF000000"
+                app:surface_type="texture_view"
+                app:use_controller="false" />
+
+            <!-- along the middle of the photo's top edge, so it shows which side is up (see MainActivity.placeLip) -->
+            <View
+                android:id="@+id/lip"
+                android:layout_width="60dp"
+                android:layout_height="3dp"
+                android:background="@drawable/lip"
+                android:visibility="gone" />
+        </FrameLayout>
+    </io.github.floydheld.makememories.SidewaysFrame>
+
+    <!-- over the photo, turned like the touch layer: the previews, the arrows, the texts and the swipe icon -->
+    <io.github.floydheld.makememories.SidewaysFrame
+        android:id="@+id/overlayFrame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- the photo before and the one after, snug to the photo, above it upright and left of it sideways, for browsing (see MainActivity.placePeeks) -->
+            <ImageView
+                android:id="@+id/prevPeek"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@drawable/peek_bg"
+                android:importantForAccessibility="no"
+                android:foregroundGravity="top|right"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/nextPeek"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@drawable/peek_bg"
+                android:importantForAccessibility="no"
+                android:foregroundGravity="top|right"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <!-- the little arrows between the previews: left to the previous one, right to the next one, also sideways (see
+                 MainActivity.placePeeks) -->
+            <ImageView
+                android:id="@+id/prevArrow"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_left"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/nextArrow"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_right"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <!-- filename while fast browsing, loading and error text, the thumbs up when everything is sorted -->
+            <TextView
+                android:id="@+id/placeholder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+            <!-- above the placeholder, while a photo, video or folder takes longer than a moment -->
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="120dp"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:showDelay="500"
+                app:minHideDelay="0" />
+
+            <TextView
+                android:id="@+id/message"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginBottom="88dp"
+                android:background="@drawable/card_bg"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- follows a swipe: a thumbs up for moving, the trash for deleting -->
+            <ImageView
+                android:id="@+id/swipeIcon"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
+    </io.github.floydheld.makememories.SidewaysFrame>
+
+    <!-- receives taps, holds, swipes and pinches anywhere, turned like what lies over the photo so left/right/up/down match what you see -->
+    <io.github.floydheld.makememories.SidewaysFrame
+        android:id="@+id/touchFrame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <View
+            android:id="@+id/touch"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </io.github.floydheld.makememories.SidewaysFrame>
+
+    <!-- the info box, on top of the touch layer; it lets touches through, a tap on it opens the info popup. Sideways it stays exactly as in
+         portrait -->
+    <LinearLayout
+        android:id="@+id/infoArea"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
+
+        <include
+            android:id="@+id/infoHeader"
+            layout="@layout/photo_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <!-- the pill (folder_pill.xml, see MainActivity.placePeeks): on a marked photo its mark over the photo's top right corner, the thumbs up
+         with the folder it goes to or the trash; else, right of the menu button upright and right of the photo sideways, the button marking it
+         for the folder used last, an arrow with that folder (see MainActivity.placeMark); swiping up on it pulls out a list of the others
+         (folderList) -->
+    <include
+        android:id="@+id/lastFolderTurn"
+        layout="@layout/folder_pill" />
+
+    <!-- the video bar, below the video; sideways on the right as seen, at the phone's bottom or right below the info box (see
+         MainActivity.placeCorners); only the play button and the times turn with what lies over the photo -->
+    <LinearLayout
+        android:id="@+id/bottomArea"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="2dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/videoBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+                <!-- play, pause, or play again at the end -->
+                <ImageButton
+                    android:id="@+id/playButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Play or pause"
+                    android:src="@drawable/ic_play" />
+
+                <io.github.floydheld.makememories.InfoText
+                    android:id="@+id/videoTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/videoSeek"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp" />
+
+                <io.github.floydheld.makememories.InfoText
+                    android:id="@+id/videoLength"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- while the menu is open, a tap anywhere else closes it -->
+    <View
+        android:id="@+id/menuScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- in the middle of the phone's bottom edge, between the previews (see MainActivity.placePeeks): the menu button, the menu above it on
+         the phone when open, its rows lined up left or at the top as seen (see MainActivity.placeCorners); while zoomed in, the button back to
+         the whole photo in its place -->
+    <LinearLayout
+        android:id="@+id/fabs"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:gravity="bottom"
+        android:orientation="horizontal">
+
+        <io.github.floydheld.makememories.RingButton
+            android:id="@+id/zoomReset"
+            android:layout_width="62.5dp"
+            android:layout_height="62.5dp"
+            android:contentDescription="Back to full photo"
+            android:src="@drawable/ic_zoom_reset"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <!-- from the top: settings; what the screen turns with; the marks to undo or apply, with how many there are of each kind; turning the photo and editing it;
+                 showing or hiding the marked photos, those to move and those to delete; the photo info. Above the menu button upright, left of it sideways. -->
+            <LinearLayout
+                android:id="@+id/menu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="12dp"
+                android:gravity="end"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/settingsFab"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/fab_bg"
+                    android:contentDescription="Settings"
+                    android:src="@drawable/ic_tune" />
+
+                <!-- what the screen turns with: the phone (a smiley), or the phone held lying on a cheek (a sleepy one; see Prefs.turnWith), which
+                     can only be chosen while the phone lies on one of its long edges: which one tells the cheek (see MainActivity.updateMenu) -->
+                <LinearLayout
+                    android:id="@+id/turnPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/pill_bg"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="4dp">
+
+                    <ImageButton
+                        android:id="@+id/turnPhone"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Turn with the phone"
+                        android:src="@drawable/ic_face" />
+
+                    <ImageButton
+                        android:id="@+id/turnCheek"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Turn with the phone, lying on a cheek"
+                        android:src="@drawable/ic_face_sleepy" />
+                </LinearLayout>
+
+                <!-- opens the shovel window (see Shovel) -->
+                <include
+                    android:id="@+id/shovelFab"
+                    layout="@layout/marks_pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/rotateLeftFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Turn left"
+                        android:src="@drawable/ic_rotate_left" />
+
+                    <ImageButton
+                        android:id="@+id/editFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Edit with another app"
+                        android:src="@drawable/ic_open_in" />
+
+                    <ImageButton
+                        android:id="@+id/rotateRightFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Turn right"
+                        android:src="@drawable/ic_rotate_right" />
+                </LinearLayout>
+
+                <!-- showing or hiding the marked photos: those to move, those to delete -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <!-- shows or hides the photos marked for moving -->
+                    <FrameLayout
+                        android:id="@+id/movedToggle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Show or hide the photos marked for moving">
+
+                        <ImageView
+                            android:id="@+id/movedEye"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_eye" />
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_thumb_up"
+                            android:tint="?attr/colorPrimary" />
+                    </FrameLayout>
+
+                    <!-- shows or hides the photos marked for deletion -->
+                    <FrameLayout
+                        android:id="@+id/deletedToggle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Show or hide the photos marked for deletion">
+
+                        <ImageView
+                            android:id="@+id/deletedEye"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_eye" />
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_trash" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <!-- Immich in the browser: its timeline at the photo's time, and the photos similar to it -->
+                    <FrameLayout
+                        android:id="@+id/immichFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Immich timeline at this photo's time">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_immich" />
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_calendar" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/similarFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Similar photos in Immich">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_immich" />
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_search" />
+                    </FrameLayout>
+
+                    <ImageButton
+                        android:id="@+id/infoFab"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/fab_bg"
+                        android:contentDescription="Photo info"
+                        android:src="@drawable/ic_info" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <io.github.floydheld.makememories.RingButton
+                android:id="@+id/moreFab"
+                android:layout_width="62.5dp"
+                android:layout_height="62.5dp"
+                android:contentDescription="Menu"
+                android:src="@drawable/ic_more" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- the folders the photo may belong in, the last one first, pulled out of its button by swiping up on it, the others following it onto
+         the screen; from the info box down (see MainActivity.FolderList): pills to tap, scrolling; while open, a tap anywhere else closes it -->
+    <View
+        android:id="@+id/folderScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <io.github.floydheld.makememories.TurnFrame
+        android:id="@+id/folderList"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:visibility="gone">
+
+        <ScrollView
+            android:id="@+id/folderScroll"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:fadingEdgeLength="24dp"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/folderRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </io.github.floydheld.makememories.TurnFrame>
+
+    <!-- the info popup (photo_info.xml), turned like what lies over the photo -->
+    <io.github.floydheld.makememories.SidewaysFrame
+        android:id="@+id/popupFrame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <include layout="@layout/photo_info" />
+    </io.github.floydheld.makememories.SidewaysFrame>
+</FrameLayout>

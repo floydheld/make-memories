@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The photo info as in the gallery's info box, also on top of the move window and the folder browser (see PhotoHeader): "folder · name",
+     date and time with the place beside it, and beside them the "no date set" warning for a photo without an EXIF taken date -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/infoLines"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- "folder · name" on one line: the folder takes at most half of it; each scrolls when it doesn't fit, the dot stays -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <io.github.floydheld.makememories.InfoText
+                android:id="@+id/infoFolder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+
+            <io.github.floydheld.makememories.InfoText
+                android:id="@+id/infoDot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+
+            <io.github.floydheld.makememories.InfoText
+                android:id="@+id/infoName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- the date (none while the file is read) and right of it the place, which gets what room is left and is cut in the middle when that
+             is too little; it keeps to the right -->
+        <LinearLayout
+            android:id="@+id/infoDateRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <io.github.floydheld.makememories.InfoText
+                android:id="@+id/infoDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <io.github.floydheld.makememories.InfoText
+                android:id="@+id/infoPlace"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <!-- in place of the place while the file is read or the place is looked up -->
+            <io.github.floydheld.makememories.LoadingDots
+                android:id="@+id/infoPlaceLoading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- a photo without an EXIF taken date, which Immich needs to date it right; in the gallery it lies over the info text and hangs over the
+         photo (see Overhang, PhotoHeader) -->
+    <io.github.floydheld.makememories.Overhang
+        android:id="@+id/infoNoDateHang"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="12dp"
+        android:visibility="gone">
+
+        <include
+            android:id="@+id/infoNoDate"
+            layout="@layout/no_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </io.github.floydheld.makememories.Overhang>
+</LinearLayout>

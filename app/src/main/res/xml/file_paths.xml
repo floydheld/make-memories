@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- what the app hands to other apps for editing (see MainActivity.edit) when the media store has no entry for it: phone files, also the copies of files on a share -->
+<paths>
+    <cache-path name="edit" path="edit/" />
+    <external-path name="phone" path="." />
+</paths>

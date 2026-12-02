@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App colors Material has no role for. Every Theme.MakeMemories.* sets them. -->
+    <attr name="mmBackdrop" format="color" />
+    <attr name="mmSurfaceRaised" format="color" />
+    <attr name="mmTrash" format="color" />
+    <attr name="mmOnTrash" format="color" />
+    <!-- video progress and warnings -->
+    <attr name="mmHighlight" format="color" />
+    <!-- chips where exactly one is picked -->
+    <attr name="mmChoiceChipStyle" format="reference" />
+</resources>
