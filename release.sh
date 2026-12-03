@@ -50,7 +50,7 @@ publish)
     if [ -n "${2:-}" ]; then cp "$2" "$notes"
     else
         last=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
-        git log --format='- %s' ${last:+"$last.."}"$tag" | grep -v '^- Version [0-9.]*$' > "$notes" || true
+        git log --format='- %s' ${last:+"$last.."}"$tag" | grep -v '^- Version [0-9.]*\(-[a-z]*[0-9]*\)\?$' > "$notes" || true
     fi
     out=$tmp/MakeMemories-$version.apk
     cp "$apk" "$out"
