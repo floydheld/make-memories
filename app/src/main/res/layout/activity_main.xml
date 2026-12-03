@@ -524,12 +524,11 @@
         android:layout_gravity="top|start"
         android:visibility="gone">
 
-        <ScrollView
+        <io.github.floydheld.makememories.FolderScroll
             android:id="@+id/folderScroll"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:fadingEdgeLength="24dp"
-            android:overScrollMode="never"
             android:requiresFadingEdge="vertical"
             android:scrollbars="none">
 
@@ -538,7 +537,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-        </ScrollView>
+        </io.github.floydheld.makememories.FolderScroll>
     </io.github.floydheld.makememories.TurnFrame>
 
     <!-- the info popup (photo_info.xml), turned like what lies over the photo -->
