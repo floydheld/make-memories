@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Releases of Make Memories, as GitHub releases with the APK (for Obtainium, and IzzyOnDroid, which takes them from there).
 #
-#   ./release.sh prepare 1.1        raises versionCode, sets versionName to 1.1, commits that and tags it v1.1
+#   ./release.sh prepare 1.1        raises versionCode, sets versionName to 1.1, commits that and tags it v1.1; a version with a suffix,
+#                                   like 1.1-beta1, becomes a prerelease (Obtainium skips those unless told to include them)
 #   (then the release APK is built from the tagged tree, by the host: request android-install@makememories)
 #   ./release.sh publish [NOTES]    pushes main and the tag and makes the GitHub release with that APK, once it is checked to be that
 #                                   version and signed with the app's key; NOTES is a file, else the commits since the last release
@@ -17,7 +18,7 @@ tool() { ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/"$1" 2>/dev/nu
 case "${1:-}" in
 prepare)
     version="${2:-}"
-    [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "usage: ./release.sh prepare 1.1"
+    [[ "$version" =~ ^[0-9]+(\.[0-9]+)*(-[a-z]+[0-9]*)?$ ]] || die "usage: ./release.sh prepare 1.1 (or 1.1-beta1 for a prerelease)"
     clean
     [ "$(git branch --show-current)" = main ] || die "not on main"
     git rev-parse -q --verify "refs/tags/v$version" >/dev/null && die "v$version exists already"
@@ -54,10 +55,12 @@ publish)
     out=$tmp/MakeMemories-$version.apk
     cp "$apk" "$out"
     git push -q origin main "$tag"
-    gh release create "$tag" "$out" --title "Make Memories $version" --notes-file "$notes"
+    pre=()
+    [[ "$version" == *-* ]] && pre=(--prerelease)
+    gh release create "$tag" "$out" --title "Make Memories $version" --notes-file "$notes" "${pre[@]}"
     ;;
 *)
-    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
