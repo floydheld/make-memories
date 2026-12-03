@@ -1757,11 +1757,13 @@ class MainActivity : AppCompatActivity(), Turns {
     // the screen's edges (and the video bar). They lie along the phone's bottom edge whichever way it is held, so they stay in the same place
     // on the phone: upright at the bottom, by 90 on the right and by -90 on the left as seen. The previews at the ends of that edge, the
     // previous one at the phone's left end and the next one at its right end (sideways by 90 the previous one at the bottom, by -90 at the
-    // top), the menu button in the middle between them, level with them; the button for the folder above it on the phone, centered on it,
-    // beyond the previews where it would lie on them. The previews as thick as the room between the edge and the photo, from 56 dp up to
-    // 112 dp, upright leaving room for the folder's button; where it is less they lie partly over the photo, as the folder's button may;
-    // their pictures whole (taller or wider than 1:2 cut to that, see the previews' centerCrop), each at most as long as half of what the
-    // menu button leaves of the edge. Next to each, on the menu button's side, a little arrow, pointing left for the previous one and right
+    // top), the menu button in the middle between them, level with them. The button for the folder upright above it, centered on it, beyond
+    // the previews where it would lie on them; sideways above it as seen, from the edge on like the previews, the preview on that side
+    // leaving room for it. That button is no wider than the room right of the menu button upright (its folder shortened to fit), also
+    // sideways. The previews as thick as the room between the edge and the photo, from 56 dp up to 112 dp, upright leaving room for the
+    // folder's button; where it is less they lie partly over the photo, as the folder's button may; their pictures whole (taller or wider
+    // than 1:2 cut to that, see the previews' centerCrop), each at most as long as half of what the menu button leaves of the edge, sideways
+    // less the folder's button on its side. Next to each, on the menu button's side, a little arrow, pointing left for the previous one and right
     // for the next one, also sideways. Not while zoomed in, before the first or after the last one, nor before anything is shown; while
     // browsing fast past photos not loaded yet they stay as they are. Tapping or holding them or their arrows browses like the photo's sides
     // (see zone). The menu button stays put while zoomed in; the folder's button hides then. On a marked photo the pill lies over the photo
@@ -1835,11 +1837,21 @@ class MainActivity : AppCompatActivity(), Turns {
         // button stays where it is
         if (!zoomed || rowDepth == 0f) rowDepth = (room - if (turned == 0) thin + gap else 0f).coerceIn(thin, 2 * thin)
         val t = rowDepth
+        // sideways the folder's button goes above the menu button as seen: further along the edge by 90, back toward its start by -90; the
+        // preview on that side (the next one by 90, the previous one by -90) leaves room for it, whether it shows or not, so the previews
+        // don't change size from photo to photo
+        val pillSide = when (turned) {
+            90 -> 1
+            -90 -> -1
+            else -> 0
+        }
+        val pillTall = max(thin, firstPill.size?.y ?: thin)
         if (r != null && !zoomed) {
             val aspect = { dir: Int -> items.getOrNull(index + dir)?.let(::peekOf)?.let { (it.intrinsicWidth.toFloat() / it.intrinsicHeight.coerceAtLeast(1)).coerceIn(.5f, 2f) } }
             // each at most as long as half of what the menu button leaves of the edge
-            val most = (length - 2 * edge - button - 2 * gap) / 2 - arrow - gap
+            val half = (length - 2 * edge - button - 2 * gap) / 2 - arrow - gap
             for (dir in listOf(-1, 1)) aspect(dir)?.let { a ->
+                val most = if (dir == pillSide) half - pillTall - gap else half
                 // as seen the thickness is its height upright and its width sideways
                 val along = if (turned == 0) min(t * a, most) else min(t / a, most)
                 val depth = if (turned == 0) along / a else along * a
@@ -1854,18 +1866,23 @@ class MainActivity : AppCompatActivity(), Turns {
         // the menu button in the middle of the edge, level with the previews
         val mid = max(t, button) / 2
         val buttonAt = seen(length / 2, length / 2, mid, mid).let { PointF(it.left, it.top) }
-        // the button for the folder centered above it on the phone, beyond the previews where it would lie on them
+        // the button for the folder: upright centered above it on the phone, beyond the previews where it would lie on them; sideways above it
+        // as seen, from the edge on. As wide as the room right of the menu button upright.
         val pills = listOf(firstPill).filter { it.turn.isVisible }
         val marked = m?.let { marks[it.path] } != null
         val places = ArrayList<Pair<FolderPill, RectF>>()
+        val narrow = length / 2 - button / 2 + rim - 2 * edge
         var from = mid + button / 2 - rim + gap
-        for ((p, s) in sameWidth((if (marked) emptyList() else pills).map { it to it.fit(null) })) {
-            val along = if (turned == 0) s.x else s.y
-            val depth = if (turned == 0) s.y else s.x
-            val a0 = length / 2 - along / 2
-            for (o in taken.sortedBy { it[2] }) if (o[0] < a0 + along && o[1] > a0 && o[2] < from + depth && o[3] > from) from = o[3] + gap
-            places += p to seen(a0, a0 + along, from, from + depth)
-            from += depth + gap
+        for ((p, s) in sameWidth((if (marked) emptyList() else pills).map { it to it.fit(narrow) })) {
+            if (pillSide != 0) {
+                val a0 = if (pillSide > 0) length / 2 + button / 2 - rim + gap else length / 2 - button / 2 + rim - gap - s.y
+                places += p to seen(a0, a0 + s.y, 0f, s.x)
+                continue
+            }
+            val a0 = length / 2 - s.x / 2
+            for (o in taken.sortedBy { it[2] }) if (o[0] < a0 + s.x && o[1] > a0 && o[2] < from + s.y && o[3] > from) from = o[3] + gap
+            places += p to seen(a0, a0 + s.x, from, from + s.y)
+            from += s.y + gap
         }
         // the "no date set" warning may hang out of the info box over the photo (see Overhang): the buttons keep above it
         warning?.let { o -> places.filter { RectF.intersects(it.second, o) }.maxOfOrNull { it.second.bottom - o.top + gap }?.let { up -> for ((_, at) in places) at.offset(0f, -up) } }
@@ -2148,7 +2165,8 @@ class MainActivity : AppCompatActivity(), Turns {
 
     // The folders the photo may belong in (see fitting) as a list to scroll, pulled out of the button for the last one by swiping up on it: the
     // button moves up with the finger, the folders used before it following onto the screen below it, the most recent first. The list spans
-    // the screen from the info box down, as wide as the widest of them, right edges lined up with the button's; it scrolls until the oldest
+    // the screen from the info box down, as wide as the widest of them, lined up with the button as seen: upright centered on it, sideways on
+    // the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges); it scrolls until the oldest
     // is where the button was. Let go, it goes on as flung and stays, to scroll and tap a folder; a tap anywhere else closes it, as do going
     // back, turning, another photo and zooming in. A short swipe, less than half a pill, takes it back. As seen, like the pill: its touches
     // come turned with it, and while pulling they are handed on to the list.
@@ -2225,6 +2243,20 @@ class MainActivity : AppCompatActivity(), Turns {
             rows.removeAllViews()
             val dp = resources.displayMetrics.density
             val gap = (4 * dp).roundToInt()
+            val turned = overlayFrame.turned
+            // as seen, like the button's place (see placePeeks)
+            val across = (prevPeek.parent as View).width.toFloat()
+            val align = when (turned) {
+                90 -> Gravity.END
+                -90 -> Gravity.START
+                else -> Gravity.CENTER_HORIZONTAL
+            }
+            // no wider than the room the screen leaves them, lined up so
+            val room = when (align) {
+                Gravity.END -> at.right - 8 * dp
+                Gravity.START -> across - at.left - 8 * dp
+                else -> 2 * min(at.centerX(), across - at.centerX()) - 16 * dp
+            }
             val made = list.mapIndexed { i, f ->
                 val p = FolderPill(layoutInflater.inflate(R.layout.folder_pill, rows, false) as TurnFrame)
                 p.turn.isVisible = true
@@ -2236,11 +2268,10 @@ class MainActivity : AppCompatActivity(), Turns {
                     current?.takeIf { it.path == m.path && it in items }?.let { move(it, f) }
                 }
                 rows.addView(p.turn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.END
+                    gravity = align
                     if (i > 0) topMargin = gap
                 })
-                // no wider than the room left of the button's right edge
-                p to p.fit(at.right - 8 * dp)
+                p to p.fit(room)
             }
             val wide = max(made.maxOf { it.second.x }, at.width()).roundToInt()
             for ((p, _) in made) p.view.minimumWidth = wide
@@ -2249,15 +2280,19 @@ class MainActivity : AppCompatActivity(), Turns {
             val top = foldersTop
             val bottom = max(foldersBottom, at.bottom)
             rows.setPadding(0, (at.top - top).roundToInt().coerceAtLeast(0), 0, (bottom - at.bottom).roundToInt())
-            val left = at.right - wide
+            val left = when (align) {
+                Gravity.END -> at.right - wide
+                Gravity.START -> at.left
+                else -> at.centerX() - wide / 2f
+            }
             dx = at.left - left
             dy = at.top - top
             scroll.layoutParams = scroll.layoutParams.apply {
                 width = wide
                 height = (bottom - top).roundToInt()
             }
-            turn.turn = overlayFrame.turned
-            val r = overlayFrame.rectToFrame(RectF(left, top, at.right, bottom))
+            turn.turn = turned
+            val r = overlayFrame.rectToFrame(RectF(left, top, left + wide, bottom))
             val lp = (turn.layoutParams as FrameLayout.LayoutParams).apply {
                 gravity = Gravity.TOP or Gravity.START
                 marginStart = r.left.roundToInt()

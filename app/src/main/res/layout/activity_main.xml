@@ -181,9 +181,8 @@
     </LinearLayout>
 
     <!-- the pill (folder_pill.xml, see MainActivity.placePeeks): on a marked photo its mark over the photo's top right corner, the thumbs up
-         with the folder it goes to or the trash; else, right of the menu button upright and right of the photo sideways, the button marking it
-         for the folder used last, an arrow with that folder (see MainActivity.placeMark); swiping up on it pulls out a list of the others
-         (folderList) -->
+         with the folder it goes to or the trash; else, above the menu button as seen, the button marking it for the folder used last, an
+         arrow with that folder (see MainActivity.placeMark); swiping up on it pulls out a list of the others (folderList) -->
     <include
         android:id="@+id/lastFolderTurn"
         layout="@layout/folder_pill" />
