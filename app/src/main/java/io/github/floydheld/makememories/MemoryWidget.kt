@@ -466,7 +466,8 @@ object Memories {
 }
 
 // Keeps the app running while there are widgets, to hear the screen turn off (which only a running app can), and change their photo then.
-// Its notification is as quiet as can be; tapping it opens its settings, where it can be turned off (the service keeps running without).
+// Its notification is as quiet as can be; tapping it opens the app's notification categories, where its own can be turned off (the service
+// keeps running without).
 class MemoryWidgetService : Service() {
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = Memories.onScreenOff(context)
@@ -478,7 +479,7 @@ class MemoryWidgetService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Memories widget", NotificationManager.IMPORTANCE_MIN).apply {
             description = "Keeps the app ready to change the widget's photo when the screen turns off. Turn it off to hide it; the widget keeps working."
         })
-        val settings = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+        val settings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle("Memories widget")
