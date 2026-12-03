@@ -19,8 +19,8 @@ android {
         minSdk = 36
         targetSdk = 37
         // raised for each release by release.sh
-        versionCode = 3
-        versionName = "1.1-beta2"
+        versionCode = 4
+        versionName = "1.1-beta3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
