@@ -2211,8 +2211,8 @@ class MainActivity : AppCompatActivity(), Turns {
     // on it: the button moves with the finger, the folders used before it following onto the screen below it, the most recent first. The
     // list spans the screen from the info box down, as wide as the widest of them, lined up with the button as seen: upright centered on it,
     // sideways on the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges). It scrolls until the oldest is where
-    // the button was, and stretches past its ends like any list, springing back; flicked hard, up or down, it flies off the screen and is
-    // gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for 3 s it fades
+    // the button was, and stretches past its ends like any list, springing back; flicked hard at its end, up at the end and down at the
+    // start, it flies off the screen and is gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for 3 s it fades
     // out, the button fading in where it was (see idle). The folders behind the menu button don't show: they fade in as they come out from
     // behind it (see shade). A tap anywhere else closes it at once, as do going back, turning, another photo and zooming in. As seen, like
     // the pill: its touches come turned with it, and while pulling they are handed on to the list.

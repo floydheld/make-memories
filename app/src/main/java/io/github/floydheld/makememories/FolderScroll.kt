@@ -8,8 +8,9 @@ import android.widget.ScrollView
 import kotlin.math.abs
 
 // The gallery's list of folders (see MainActivity.FolderList): a ScrollView that tells when a finger goes down on it and when the last one
-// leaves it, also where a folder in it takes the touch, and when it is flicked hard (faster than HARD dp/s), at its ends too: onHardFling
-// gets the velocity (more than 0 flicked up) and says whether it took care of it, else it scrolls on as flung
+// leaves it, also where a folder in it takes the touch, and when it is flicked hard (faster than HARD dp/s) at its end the way it is flicked
+// (up at the end of the list, down at its start): onHardFling gets the velocity (more than 0 flicked up) and says whether it took care of
+// it, else it scrolls on as flung
 class FolderScroll(context: Context, attrs: AttributeSet?) : ScrollView(context, attrs) {
     var onTouching: ((Boolean) -> Unit)? = null
     var onHardFling: ((Int) -> Boolean)? = null
@@ -26,7 +27,8 @@ class FolderScroll(context: Context, attrs: AttributeSet?) : ScrollView(context,
                 t.computeCurrentVelocity(1000)
                 val v = -t.yVelocity.toInt()
                 onTouching?.invoke(false)
-                if (abs(v) > HARD * resources.displayMetrics.density && onHardFling?.invoke(v) == true) {
+                val atEnd = if (v > 0) !canScrollVertically(1) else !canScrollVertically(-1)
+                if (atEnd && abs(v) > HARD * resources.displayMetrics.density && onHardFling?.invoke(v) == true) {
                     // taken care of: no tap and no fling of its own
                     val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
                     super.dispatchTouchEvent(cancel)
