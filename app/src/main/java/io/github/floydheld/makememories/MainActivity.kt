@@ -2311,7 +2311,7 @@ class MainActivity : AppCompatActivity(), Turns {
                         pulling = false
                         // not pulled out as far as its start, it goes there; else on as flung, as far as it goes (not off the screen however
                         // hard, see onHardFling)
-                        if (scroll.translationY > 0f) scroll.animate().translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).setUpdateListener { shade() }
+                        if (rows.translationY > 0f) rows.animate().translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).setUpdateListener { shade() }
                         else if (e.actionMasked == MotionEvent.ACTION_UP) {
                             t.computeCurrentVelocity(1000)
                             val velocity = -t.yVelocity.toInt()
@@ -2350,7 +2350,7 @@ class MainActivity : AppCompatActivity(), Turns {
             scroll.removeCallbacks(fade)
             val way = if (velocity > 0) -scroll.height else scroll.height
             val ms = (1000L * scroll.height / abs(velocity)).coerceIn(120, 300)
-            scroll.animate().translationY(way.toFloat()).alpha(0f).setDuration(ms).setInterpolator(LinearInterpolator()).withEndAction { if (flying) close() }
+            rows.animate().translationY(way.toFloat()).alpha(0f).setDuration(ms).setInterpolator(LinearInterpolator()).withEndAction { if (flying) close() }
         }
 
         // Upright the folders but the first show only above the menu button: whole above it, not at all below its middle, fading in line by
@@ -2358,7 +2358,7 @@ class MainActivity : AppCompatActivity(), Turns {
         private fun shade() {
             val ring = ringAt?.takeIf { more.isVisible && overlayFrame.turned == 0 }
             // from as seen to the folders' own coordinates
-            val by = scroll.scrollY - foldersTop - scroll.translationY
+            val by = scroll.scrollY - foldersTop - rows.translationY
             rows.fade = ring?.let { (it.y - ringR + by) to (it.y + by) }
         }
 
@@ -2366,8 +2366,8 @@ class MainActivity : AppCompatActivity(), Turns {
         // list itself, then scrolls it, as far as it goes
         private fun handOn(e: MotionEvent) {
             val up = downY - e.y
-            scroll.animate().cancel()
-            scroll.translationY = (lift - up).coerceIn(0f, lift)
+            rows.animate().cancel()
+            rows.translationY = (lift - up).coerceIn(0f, lift)
             scroll.scrollTo(0, (up - lift).roundToInt().coerceIn(0, max(0, rows.height - scroll.height)))
             shade()
         }
@@ -2453,9 +2453,9 @@ class MainActivity : AppCompatActivity(), Turns {
             flying = false
             turn.animate().cancel()
             turn.alpha = 1f
-            scroll.animate().cancel()
-            scroll.translationY = lift
-            scroll.alpha = 1f
+            rows.animate().cancel()
+            rows.translationY = lift
+            rows.alpha = 1f
             away = false
             firstPill.turn.animate().cancel()
             stopFling()
@@ -2481,9 +2481,9 @@ class MainActivity : AppCompatActivity(), Turns {
             scroll.removeCallbacks(fade)
             fading = false
             flying = false
-            scroll.animate().cancel()
-            scroll.translationY = 0f
-            scroll.alpha = 1f
+            rows.animate().cancel()
+            rows.translationY = 0f
+            rows.alpha = 1f
             pulling = false
             path = null
             turn.animate().cancel()
