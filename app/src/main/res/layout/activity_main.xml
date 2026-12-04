@@ -76,26 +76,22 @@
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 
-            <!-- the little arrows inside the previews, at their ends toward the menu button: left in the previous one, right in the next
-                 one, also sideways (see MainActivity.placePeeks) -->
+            <!-- the little arrows inside the previews, halfway up as seen, their points at the previews' edges: left in the previous one,
+                 right in the next one (see MainActivity.placePeeks) -->
             <ImageView
                 android:id="@+id/prevArrow"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:background="@drawable/peek_arrow_bg"
+                android:layout_width="10dp"
+                android:layout_height="16dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_left"
-                android:tint="#FFFFFFFF"
+                android:src="@drawable/peek_arrow_left"
                 android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/nextArrow"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:background="@drawable/peek_arrow_bg"
+                android:layout_width="10dp"
+                android:layout_height="16dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right"
-                android:tint="#FFFFFFFF"
+                android:src="@drawable/peek_arrow_right"
                 android:visibility="gone" />
 
             <!-- filename while fast browsing, loading and error text, the thumbs up when everything is sorted -->

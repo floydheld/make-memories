@@ -30,8 +30,6 @@ import android.graphics.PointF
 import android.graphics.Color
 import android.graphics.RectF
 import android.graphics.Rect
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
@@ -115,6 +113,9 @@ class MainActivity : AppCompatActivity(), Turns {
     // the folder the button marks the photo for, and where it is as seen (see placePeeks; null while it doesn't show as a button)
     private var pillFolder: String? = null
     private var pillAt: RectF? = null
+    // the menu button's middle and the ring's radius, as seen (see placePeeks): the list of folders fades out behind it (see FolderList.shade)
+    private var ringAt: PointF? = null
+    private var ringR = 0f
     // where the folders pulled out of it go as seen: from below the info box down to the screen's bottom edge (above the video bar)
     private var foldersTop = 0f
     private var foldersBottom = 0f
@@ -1771,13 +1772,13 @@ class MainActivity : AppCompatActivity(), Turns {
     // on the phone: upright at the bottom, by 90 on the right and by -90 on the left as seen. The previews at the ends of that edge, the
     // previous one at the phone's left end and the next one at its right end (sideways by 90 the previous one at the bottom, by -90 at the
     // top), the menu button in the middle between them, level with them. The button for the folder upright right over the menu button,
-    // centered on it, which shows blurred through it (see blurRing; swiping the button away, the menu button is there to tap); sideways
+    // centered on it, which shows faintly through it (see blurRing; swiping the button away, the menu button is there to tap); sideways
     // above it as seen, from the edge on like the previews, the preview on that side leaving room for it. That button is no wider than the
     // room right of the menu button upright (its folder shortened to fit), nor than the room between the previews. The previews as thick as
     // the room between the edge and the photo, from 56 dp up to 112 dp; where it is less they lie partly over the photo, as the folder's
     // button may; square, their pictures cut to that (see the previews' centerCrop), each at most as long as half of what the menu button
-    // leaves of the edge, sideways less the folder's button on its side. Inside each, at its end on the menu button's side, a little arrow,
-    // pointing left for the previous one and right for the next one, also sideways. Not while zoomed in, before the first or after the last one, nor before anything is shown; while
+    // leaves of the edge, sideways less the folder's button on its side. Inside each as seen, halfway up, a little arrow, pointing left for
+    // the previous one and right for the next one, its point touching the preview's edge on that side. Not while zoomed in, before the first or after the last one, nor before anything is shown; while
     // browsing fast past photos not loaded yet they stay as they are. Tapping or holding them or their arrows browses like the photo's sides
     // (see zone). The menu button stays put while zoomed in; the folder's button hides then. On a marked photo the pill lies over the photo
     // instead, in its top right corner, clear of the menu button and the previews. zooming: only the photo's place changed, not what the
@@ -1843,7 +1844,8 @@ class MainActivity : AppCompatActivity(), Turns {
             else -> base - photo.bottom
         } - gap
         val thin = 56 * dp
-        val arrow = 20 * dp
+        val arrowWide = prevArrow.layoutParams.width.toFloat()
+        val arrowTall = prevArrow.layoutParams.height.toFloat()
         // the previews as thick as the room lets them; kept while zoomed in, so the menu button stays where it is
         if (!zoomed || rowDepth == 0f) rowDepth = room.coerceIn(thin, 2 * thin)
         val t = rowDepth
@@ -1868,16 +1870,16 @@ class MainActivity : AppCompatActivity(), Turns {
                 val depth = if (turned == 0) along / a else along * a
                 val a0 = if (dir < 0) edge else length - edge - along
                 spots[dir] = seen(a0, a0 + along, 0f, depth)
-                // its arrow inside it, at its end on the menu button's side
-                val inset = 2 * dp
-                val aa = if (dir < 0) a0 + along - inset - arrow else a0 + inset
-                arrows[dir] = seen(aa, aa + arrow, depth / 2 - arrow / 2, depth / 2 + arrow / 2)
+                // its arrow inside it as seen, halfway up, its point touching the preview's left edge (the previous one) or right edge
+                val sp = spots.getValue(dir)
+                val ax = if (dir < 0) sp.left else sp.right - arrowWide
+                arrows[dir] = RectF(ax, sp.centerY() - arrowTall / 2, ax + arrowWide, sp.centerY() + arrowTall / 2)
             }
         }
         // the menu button in the middle of the edge, level with the previews
         val mid = max(t, button) / 2
         val buttonAt = seen(length / 2, length / 2, mid, mid).let { PointF(it.left, it.top) }
-        // the button for the folder: upright right over the menu button, centered on it, which shows blurred through it (see blurRing), no
+        // the button for the folder: upright right over the menu button, centered on it, which shows faintly through it (see blurRing), no
         // wider than the room between the previews; sideways above it as seen, from the edge on. As wide as the room right of the menu button
         // upright, at most.
         val pills = listOf(firstPill).filter { it.turn.isVisible }
@@ -1895,6 +1897,8 @@ class MainActivity : AppCompatActivity(), Turns {
         // the "no date set" warning may hang out of the info box over the photo (see Overhang): the buttons keep above it
         warning?.let { o -> places.filter { RectF.intersects(it.second, o) }.maxOfOrNull { it.second.bottom - o.top + gap }?.let { up -> for ((_, at) in places) at.offset(0f, -up) } }
         pillAt = places.firstOrNull()?.second
+        ringAt = buttonAt
+        ringR = button / 2 - rim
         foldersTop = free.top
         foldersBottom = h - free.bottom
         // the mark over the photo's top right corner, 8 dp in, as far as the info box, the screen's edge, the menu button and the warning let it
@@ -1949,7 +1953,7 @@ class MainActivity : AppCompatActivity(), Turns {
     }
 
     // The pills and the menu button where placePeeks wants them as seen, on the phone: the pills by their corner; the menu button so the menu
-    // opens from it the way it does (see placeCorners), centered on it: above it on the phone
+    // opens from it the way it does (see placeCorners): above it on the phone, its rows' first buttons in line with it
     private fun placeButtons(pills: List<Pair<FolderPill, RectF>>, buttonAt: PointF, button: Float) {
         val w = overlayFrame.width
         val h = overlayFrame.height
@@ -1965,9 +1969,20 @@ class MainActivity : AppCompatActivity(), Turns {
         }
         for ((pill, at) in pills) overlayFrame.rectToFrame(at).let { p -> place(pill.turn, Gravity.TOP or Gravity.START, p.left.roundToInt(), p.top.roundToInt(), 0, 0) }
         val b = overlayFrame.rectToFrame(RectF(buttonAt.x - button / 2, buttonAt.y - button / 2, buttonAt.x + button / 2, buttonAt.y + button / 2))
-        // centered on it across the phone, by margins on the side it is off the middle
-        val twice = (2 * b.centerX() - w).roundToInt()
-        place(fabs, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, max(0, twice), 0, max(0, -twice), (h - b.bottom).roundToInt())
+        // the menu's rows lined up on the side that is the left upright and the top sideways (see placeCorners), their first buttons centered
+        // on the menu button: the menu button on that side of them, and they by that side where it is
+        val side = (menu as LinearLayout).gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK
+        val column = more.parent as LinearLayout
+        if (column.gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK != side) column.gravity = side
+        val inset = ((button - 48 * resources.displayMetrics.density) / 2).roundToInt()
+        val mlp = menu.layoutParams as LinearLayout.LayoutParams
+        val (ms, me) = if (side == Gravity.END) 0 to inset else inset to 0
+        if (mlp.marginStart != ms || mlp.marginEnd != me) menu.layoutParams = mlp.apply {
+            marginStart = ms
+            marginEnd = me
+        }
+        if (side == Gravity.END) place(fabs, Gravity.BOTTOM or Gravity.END, 0, 0, (w - b.right).roundToInt(), (h - b.bottom).roundToInt())
+        else place(fabs, Gravity.BOTTOM or Gravity.START, b.left.roundToInt(), 0, 0, (h - b.bottom).roundToInt())
     }
 
     // the buttons for the folders as wide as the wider one of them (a single one as wide as it is), and their sizes so
@@ -1995,6 +2010,8 @@ class MainActivity : AppCompatActivity(), Turns {
         init {
             // see-through, so it hides little of the photo
             view.background = view.background.mutate().apply { alpha = 128 }
+            // pressed, it lights up in its own shape
+            view.clipToOutline = true
         }
 
         fun show(pill: Pill) {
@@ -2039,8 +2056,8 @@ class MainActivity : AppCompatActivity(), Turns {
     // The video bar at the bottom upright and on the right sideways. The layout stays upright on the phone, so where that is on the phone
     // follows how what lies over the photo is turned (see SidewaysFrame): by 90 the phone's right edge is the top as seen and its bottom edge
     // the right, by -90 its left edge the top and its top edge the right. The menu button is always at the phone's bottom edge, the menu
-    // opening above it on the phone, toward the photo; centered on its button, its rows lined up on the side that is the left upright and
-    // the top sideways. Where the pills and the menu button go, see placePeeks.
+    // opening above it on the phone, toward the photo; its rows lined up on the side that is the left upright and the top sideways, their
+    // first buttons in line with the menu button (see placeButtons). Where the pills and the menu button go, see placePeeks.
     private fun placeCorners() {
         val info = if (infoArea.isVisible) infoArea.height else 0
         val turned = overlayFrame.turned
@@ -2060,10 +2077,13 @@ class MainActivity : AppCompatActivity(), Turns {
         // sideways it runs from top to bottom as seen: by 90 the phone's right end is the top, so it is laid out from there
         val dir = if (turned == 90) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         if (videoBar.layoutDirection != dir) videoBar.layoutDirection = dir
-        val column = more.parent as LinearLayout
         val rows = if (turned == 90) Gravity.END else Gravity.START
-        if (column.gravity and Gravity.HORIZONTAL_GRAVITY_MASK != Gravity.CENTER_HORIZONTAL) column.gravity = Gravity.CENTER_HORIZONTAL
-        (menu as LinearLayout).gravity = rows
+        // its button lined up with them (see placeButtons)
+        val list = menu as LinearLayout
+        if (list.gravity != rows) {
+            list.gravity = rows
+            placePeeks()
+        }
     }
 
     // The picture of a photo or video for its preview (see peeks): the decoded photo as soon as there is one, as a drawable of its own that
@@ -2161,14 +2181,13 @@ class MainActivity : AppCompatActivity(), Turns {
     // whether the pill is to show (see placeMark), also while the open menu hides it
     private var pillShows = false
 
-    // Upright the button for the folder lies right over the menu button (see placePeeks), which shows through it blurred, so the folder
-    // stays readable: while that button shows there. shown: whether it does, if not as it is now.
+    // Upright the button for the folder lies right over the menu button (see placePeeks), which shows through it faintly, so the folder
+    // stays readable: while that button shows there, it fades to that and back. shown: whether it does, if not as it is now.
     private fun blurRing(shown: Boolean = firstPill.turn.isVisible && firstPill.turn.alpha > 0f) {
         val covered = shown && overlayFrame.turned == 0 && current?.let { marks[it.path] } == null
         if (covered == ringBlurred) return
         ringBlurred = covered
-        val r = 3 * resources.displayMetrics.density
-        more.setRenderEffect(if (covered) RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL) else null)
+        more.animate().alpha(if (covered) .35f else 1f).setDuration(200)
     }
     private var ringBlurred = false
 
@@ -2191,11 +2210,12 @@ class MainActivity : AppCompatActivity(), Turns {
     // The folders the photo may belong in (see fitting) as a list to scroll, pulled out of the button for the last one by swiping up or down
     // on it: the button moves with the finger, the folders used before it following onto the screen below it, the most recent first. The
     // list spans the screen from the info box down, as wide as the widest of them, lined up with the button as seen: upright centered on it,
-    // sideways on the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges). It scrolls freely, until all of it is
-    // off the screen at either end: flicked off, up or down, it is gone. Let go after pulling it out, it stays where it is (not flung on),
-    // to scroll and tap a folder; left alone for 3 s it fades out, the button fading in where it was (see idle). A tap anywhere else closes it at once, as do going
-    // back, turning, another photo and zooming in. As seen, like the pill: its touches come turned with it, and while pulling they are
-    // handed on to the list.
+    // sideways on the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges). It scrolls until the oldest is where
+    // the button was, and stretches past its ends like any list, springing back; flicked hard, up or down, it flies off the screen and is
+    // gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for 3 s it fades
+    // out, the button fading in where it was (see idle). The folders behind the menu button don't show: they fade in as they come out from
+    // behind it (see shade). A tap anywhere else closes it at once, as do going back, turning, another photo and zooming in. As seen, like
+    // the pill: its touches come turned with it, and while pulling they are handed on to the list.
     private inner class FolderList {
         private val turn: TurnFrame = findViewById(R.id.folderList)
         private val scroll: FolderScroll = findViewById(R.id.folderScroll)
@@ -2227,8 +2247,9 @@ class MainActivity : AppCompatActivity(), Turns {
 
         init {
             scrim.setOnClickListener { close() }
-            scroll.setOnScrollChangeListener { _, _, _, _, _ -> idle() }
+            scroll.setOnScrollChangeListener { _, _, _, _, _ -> shade(); idle() }
             scroll.onTouching = { touching = it; idle() }
+            scroll.onHardFling = { v -> if (pulling || !isOpen) false else { flyOff(v); true } }
             // a tap above or below the folders (not between them)
             rows.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) rowsTapY = e.y; false }
             rows.setOnClickListener { if (rowsTapY < rows.paddingTop || rowsTapY > rows.height - rows.paddingBottom) close() }
@@ -2257,9 +2278,9 @@ class MainActivity : AppCompatActivity(), Turns {
                     if (pulling) handOn(e)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pulling) {
+                    // flung on as far as it goes, not off the screen however hard (see onHardFling)
+                    handOn(e)
                     pulling = false
-                    // it stays where the finger left it: not flung on, off the screen
-                    MotionEvent.obtain(e).also { it.action = MotionEvent.ACTION_CANCEL; handOn(it) }.recycle()
                     idle()
                     return true
                 }
@@ -2267,8 +2288,8 @@ class MainActivity : AppCompatActivity(), Turns {
             return pulling
         }
 
-        // Something happened to it: while a finger is on it, it stays as it is; let go, it closes when off the screen, else fades out after 3 s
-        // unless something happens to it again
+        // Something happened to it: while a finger is on it, it stays as it is; let go, it fades out after 3 s unless something happens to it
+        // again
         private fun idle() {
             if (!isOpen || opening) return
             scroll.removeCallbacks(fade)
@@ -2280,14 +2301,33 @@ class MainActivity : AppCompatActivity(), Turns {
                 firstPill.turn.alpha = 0f
                 blurRing()
             }
-            if (pulling || touching) return
-            if (offScreen()) close() else scroll.postDelayed(fade, 3000)
+            if (pulling || touching || flying) return
+            scroll.postDelayed(fade, 3000)
         }
 
-        // all the folders above or below what shows of the list
-        private fun offScreen(): Boolean {
-            val y = scroll.scrollY
-            return rows.paddingTop >= y + scroll.height || rows.height - rows.paddingBottom <= y
+        // Flicked hard: it flies off the screen the way it was flicked, fading, and closes. velocity: as ScrollView.fling has it, more than 0
+        // flicked up
+        private var flying = false
+        private fun flyOff(velocity: Int) {
+            flying = true
+            scroll.removeCallbacks(fade)
+            val way = if (velocity > 0) -scroll.height else scroll.height
+            val ms = (1000L * scroll.height / abs(velocity)).coerceIn(120, 300)
+            scroll.animate().translationY(way.toFloat()).alpha(0f).setDuration(ms).setInterpolator(LinearInterpolator()).withEndAction { if (flying) close() }
+        }
+
+        // The folders but the first by how far they are from the menu button, along the list: none behind it, fading in as they come out
+        // from behind it, whole a pill's height clear of it
+        private fun shade() {
+            val ring = ringAt?.takeIf { more.isVisible }
+            for (i in 1 until rows.childCount) {
+                val v = rows.getChildAt(i)
+                val a = if (ring == null) 1f else {
+                    val y = foldersTop + scroll.translationY + v.top + v.height / 2f - scroll.scrollY
+                    ((abs(y - ring.y) - ringR) / v.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                }
+                if (v.alpha != a) v.alpha = a
+            }
         }
 
         private fun handOn(e: MotionEvent) = MotionEvent.obtain(e).also { it.offsetLocation(dx, dy); scroll.onTouchEvent(it) }.recycle()
@@ -2338,11 +2378,12 @@ class MainActivity : AppCompatActivity(), Turns {
             }
             val wide = max(made.maxOf { it.second.x }, at.width()).roundToInt()
             for ((p, _) in made) p.view.minimumWidth = wide
-            // a screenful of room above and below the folders, so they can go off it at either end; scrolled so the first is where the button is
+            // room above the first so it starts where the button is, and below the last so it can get there too, and on clear of the menu
+            // button where that lies there (see shade)
             val top = foldersTop
             val bottom = max(foldersBottom, at.bottom)
-            val tall = (bottom - top).roundToInt()
-            rows.setPadding(0, tall, 0, tall)
+            val clear = ringAt?.takeIf { more.isVisible }?.let { max(0f, ringR + made.last().second.y - abs(it.y - at.centerY())) } ?: 0f
+            rows.setPadding(0, (at.top - top).roundToInt().coerceAtLeast(0), 0, (bottom - at.bottom + clear).roundToInt())
             val left = when (align) {
                 Gravity.END -> at.right - wide
                 Gravity.START -> at.left
@@ -2369,13 +2410,22 @@ class MainActivity : AppCompatActivity(), Turns {
             turn.layout(parent.paddingLeft + lp.marginStart, parent.paddingTop + lp.topMargin, parent.paddingLeft + lp.marginStart + turn.measuredWidth, parent.paddingTop + lp.topMargin + turn.measuredHeight)
             fading = false
             touching = false
+            flying = false
             turn.animate().cancel()
             turn.alpha = 1f
+            scroll.animate().cancel()
+            scroll.translationY = 0f
+            scroll.alpha = 1f
             firstPill.turn.animate().cancel()
             stopFling()
-            scroll.scrollTo(0, tall - (at.top - top).roundToInt())
+            scroll.scrollTo(0, 0)
+            shade()
             firstPill.turn.alpha = 0f
-            // hidden, it lets taps through to the menu button below it (see setupMenu)
+            // hidden, it lets taps through to the menu button below it (see setupMenu); its press ends first, as a button that can't be
+            // tapped wouldn't end it any more
+            firstPill.view.isPressed = false
+            firstPill.view.cancelLongPress()
+            firstPill.view.jumpDrawablesToCurrentState()
             firstPill.view.isClickable = false
             blurRing()
             opening = false
@@ -2389,6 +2439,10 @@ class MainActivity : AppCompatActivity(), Turns {
             stopFling()
             scroll.removeCallbacks(fade)
             fading = false
+            flying = false
+            scroll.animate().cancel()
+            scroll.translationY = 0f
+            scroll.alpha = 1f
             pulling = false
             path = null
             turn.animate().cancel()

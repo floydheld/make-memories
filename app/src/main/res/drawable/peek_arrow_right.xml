@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The little arrow inside the gallery's preview of the next photo (see MainActivity.placePeeks): a white chevron with a dark edge, so it
+     shows on light and dark pictures alike, its point right at the drawable's right edge -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="16dp"
+    android:viewportWidth="10"
+    android:viewportHeight="16">
+    <path
+        android:pathData="M1.5,1.5 L8.5,8 L1.5,14.5"
+        android:strokeWidth="3"
+        android:strokeColor="#66000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M1.5,1.5 L8.5,8 L1.5,14.5"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
