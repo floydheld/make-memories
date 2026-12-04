@@ -76,24 +76,26 @@
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 
-            <!-- the little arrows between the previews: left to the previous one, right to the next one, also sideways (see
-                 MainActivity.placePeeks) -->
+            <!-- the little arrows inside the previews, at their ends toward the menu button: left in the previous one, right in the next
+                 one, also sideways (see MainActivity.placePeeks) -->
             <ImageView
                 android:id="@+id/prevArrow"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
+                android:background="@drawable/peek_arrow_bg"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_chevron_left"
-                android:tint="?attr/colorOnSurfaceVariant"
+                android:tint="#FFFFFFFF"
                 android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/nextArrow"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
+                android:background="@drawable/peek_arrow_bg"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_chevron_right"
-                android:tint="?attr/colorOnSurfaceVariant"
+                android:tint="#FFFFFFFF"
                 android:visibility="gone" />
 
             <!-- filename while fast browsing, loading and error text, the thumbs up when everything is sorted -->
@@ -180,13 +182,6 @@
             android:layout_height="wrap_content" />
     </LinearLayout>
 
-    <!-- the pill (folder_pill.xml, see MainActivity.placePeeks): on a marked photo its mark over the photo's top right corner, the thumbs up
-         with the folder it goes to or the trash; else, above the menu button as seen, the button marking it for the folder used last, an
-         arrow with that folder (see MainActivity.placeMark); swiping up on it pulls out a list of the others (folderList) -->
-    <include
-        android:id="@+id/lastFolderTurn"
-        layout="@layout/folder_pill" />
-
     <!-- the video bar, below the video; sideways on the right as seen, at the phone's bottom or right below the info box (see
          MainActivity.placeCorners); only the play button and the times turn with what lies over the photo -->
     <LinearLayout
@@ -249,6 +244,38 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone" />
+
+    <!-- the folders the photo may belong in, the last one first, pulled out of its button by swiping on it, the others following it onto
+         the screen; from the info box down (see MainActivity.FolderList): pills to tap, scrolling; while open, a tap anywhere else closes it,
+         but on the menu button, which lies over it (it opens the menu) -->
+    <View
+        android:id="@+id/folderScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <io.github.floydheld.makememories.TurnFrame
+        android:id="@+id/folderList"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:visibility="gone">
+
+        <io.github.floydheld.makememories.FolderScroll
+            android:id="@+id/folderScroll"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:fadingEdgeLength="24dp"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/folderRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </io.github.floydheld.makememories.FolderScroll>
+    </io.github.floydheld.makememories.TurnFrame>
 
     <!-- in the middle of the phone's bottom edge, between the previews (see MainActivity.placePeeks): the menu button, the menu above it on
          the phone when open, its rows lined up left or at the top as seen (see MainActivity.placeCorners); while zoomed in, the button back to
@@ -509,36 +536,13 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- the folders the photo may belong in, the last one first, pulled out of its button by swiping up on it, the others following it onto
-         the screen; from the info box down (see MainActivity.FolderList): pills to tap, scrolling; while open, a tap anywhere else closes it -->
-    <View
-        android:id="@+id/folderScrim"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
-
-    <io.github.floydheld.makememories.TurnFrame
-        android:id="@+id/folderList"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:visibility="gone">
-
-        <io.github.floydheld.makememories.FolderScroll
-            android:id="@+id/folderScroll"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:fadingEdgeLength="24dp"
-            android:requiresFadingEdge="vertical"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/folderRows"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </io.github.floydheld.makememories.FolderScroll>
-    </io.github.floydheld.makememories.TurnFrame>
+    <!-- the pill (folder_pill.xml, see MainActivity.placePeeks): on a marked photo its mark over the photo's top right corner, the thumbs up
+         with the folder it goes to or the trash; else the button marking it for the folder used last, an arrow with that folder (see
+         MainActivity.placeMark): upright over the menu button, sideways above it as seen; swiping on it pulls out a list of the others
+         (folderList) -->
+    <include
+        android:id="@+id/lastFolderTurn"
+        layout="@layout/folder_pill" />
 
     <!-- the info popup (photo_info.xml), turned like what lies over the photo -->
     <io.github.floydheld.makememories.SidewaysFrame

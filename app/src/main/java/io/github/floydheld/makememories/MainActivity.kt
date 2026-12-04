@@ -30,6 +30,8 @@ import android.graphics.PointF
 import android.graphics.Color
 import android.graphics.RectF
 import android.graphics.Rect
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
@@ -386,8 +388,19 @@ class MainActivity : AppCompatActivity(), Turns {
     // The menu opens and closes with its button; a tap anywhere else closes it too. Its buttons close it, but for showing or hiding the marked
     // photos, turning the photo and what the screen turns with, which may well be wanted more than once.
     private fun setupMenu() {
-        val close = { menu.isVisible = false; menuScrim.isVisible = false }
-        more.setOnClickListener { if (menu.isVisible) close() else { updateMenu(); fadeIn(menu); menuScrim.isVisible = true } }
+        // the button for the folder lies over the menu button and the menu: it hides while the menu is open (see placeMark); the list of
+        // folders closes when it opens
+        val close = { menu.isVisible = false; menuScrim.isVisible = false; placePeeks() }
+        more.setOnClickListener {
+            if (menu.isVisible) close()
+            else {
+                folders.close()
+                updateMenu()
+                fadeIn(menu)
+                menuScrim.isVisible = true
+                placePeeks()
+            }
+        }
         menuScrim.setOnClickListener { close() }
         findViewById<View>(R.id.settingsFab).setOnClickListener {
             close()
@@ -1757,14 +1770,14 @@ class MainActivity : AppCompatActivity(), Turns {
     // the screen's edges (and the video bar). They lie along the phone's bottom edge whichever way it is held, so they stay in the same place
     // on the phone: upright at the bottom, by 90 on the right and by -90 on the left as seen. The previews at the ends of that edge, the
     // previous one at the phone's left end and the next one at its right end (sideways by 90 the previous one at the bottom, by -90 at the
-    // top), the menu button in the middle between them, level with them. The button for the folder upright above it, centered on it, beyond
-    // the previews where it would lie on them; sideways above it as seen, from the edge on like the previews, the preview on that side
-    // leaving room for it. That button is no wider than the room right of the menu button upright (its folder shortened to fit), also
-    // sideways. The previews as thick as the room between the edge and the photo, from 56 dp up to 112 dp, upright leaving room for the
-    // folder's button; where it is less they lie partly over the photo, as the folder's button may; square, their pictures cut to that (see
-    // the previews' centerCrop), each at most as long as half of what the menu button leaves of the edge, sideways
-    // less the folder's button on its side. Next to each, on the menu button's side, a little arrow, pointing left for the previous one and right
-    // for the next one, also sideways. Not while zoomed in, before the first or after the last one, nor before anything is shown; while
+    // top), the menu button in the middle between them, level with them. The button for the folder upright right over the menu button,
+    // centered on it, which shows blurred through it (see blurRing; swiping the button away, the menu button is there to tap); sideways
+    // above it as seen, from the edge on like the previews, the preview on that side leaving room for it. That button is no wider than the
+    // room right of the menu button upright (its folder shortened to fit), nor than the room between the previews. The previews as thick as
+    // the room between the edge and the photo, from 56 dp up to 112 dp; where it is less they lie partly over the photo, as the folder's
+    // button may; square, their pictures cut to that (see the previews' centerCrop), each at most as long as half of what the menu button
+    // leaves of the edge, sideways less the folder's button on its side. Inside each, at its end on the menu button's side, a little arrow,
+    // pointing left for the previous one and right for the next one, also sideways. Not while zoomed in, before the first or after the last one, nor before anything is shown; while
     // browsing fast past photos not loaded yet they stay as they are. Tapping or holding them or their arrows browses like the photo's sides
     // (see zone). The menu button stays put while zoomed in; the folder's button hides then. On a marked photo the pill lies over the photo
     // instead, in its top right corner, clear of the menu button and the previews. zooming: only the photo's place changed, not what the
@@ -1831,11 +1844,8 @@ class MainActivity : AppCompatActivity(), Turns {
         } - gap
         val thin = 56 * dp
         val arrow = 20 * dp
-        // what lies there, along and away from the edge (a0, a1, d0, d1), for the button to keep clear of
-        val taken = ArrayList<FloatArray>()
-        // the previews as thick as the room lets them, upright leaving room for the button above them; kept while zoomed in, so the menu
-        // button stays where it is
-        if (!zoomed || rowDepth == 0f) rowDepth = (room - if (turned == 0) thin + gap else 0f).coerceIn(thin, 2 * thin)
+        // the previews as thick as the room lets them; kept while zoomed in, so the menu button stays where it is
+        if (!zoomed || rowDepth == 0f) rowDepth = room.coerceIn(thin, 2 * thin)
         val t = rowDepth
         // sideways the folder's button goes above the menu button as seen: further along the edge by 90, back toward its start by -90; the
         // preview on that side (the next one by 90, the previous one by -90) leaves room for it, whether it shows or not, so the previews
@@ -1850,7 +1860,7 @@ class MainActivity : AppCompatActivity(), Turns {
             // square, the picture cut to that (see the previews' centerCrop)
             val aspect = { dir: Int -> items.getOrNull(index + dir)?.let(::peekOf)?.let { 1f } }
             // each at most as long as half of what the menu button leaves of the edge
-            val half = (length - 2 * edge - button - 2 * gap) / 2 - arrow - gap
+            val half = (length - 2 * edge - button - 2 * gap) / 2
             for (dir in listOf(-1, 1)) aspect(dir)?.let { a ->
                 val most = if (dir == pillSide) half - pillTall - gap else half
                 // as seen the thickness is its height upright and its width sideways
@@ -1858,32 +1868,29 @@ class MainActivity : AppCompatActivity(), Turns {
                 val depth = if (turned == 0) along / a else along * a
                 val a0 = if (dir < 0) edge else length - edge - along
                 spots[dir] = seen(a0, a0 + along, 0f, depth)
-                val aa = if (dir < 0) a0 + along + gap else a0 - gap - arrow
+                // its arrow inside it, at its end on the menu button's side
+                val inset = 2 * dp
+                val aa = if (dir < 0) a0 + along - inset - arrow else a0 + inset
                 arrows[dir] = seen(aa, aa + arrow, depth / 2 - arrow / 2, depth / 2 + arrow / 2)
-                taken += floatArrayOf(a0, a0 + along, 0f, depth)
-                taken += floatArrayOf(aa, aa + arrow, depth / 2 - arrow / 2, depth / 2 + arrow / 2)
             }
         }
         // the menu button in the middle of the edge, level with the previews
         val mid = max(t, button) / 2
         val buttonAt = seen(length / 2, length / 2, mid, mid).let { PointF(it.left, it.top) }
-        // the button for the folder: upright centered above it on the phone, beyond the previews where it would lie on them; sideways above it
-        // as seen, from the edge on. As wide as the room right of the menu button upright.
+        // the button for the folder: upright right over the menu button, centered on it, which shows blurred through it (see blurRing), no
+        // wider than the room between the previews; sideways above it as seen, from the edge on. As wide as the room right of the menu button
+        // upright, at most.
         val pills = listOf(firstPill).filter { it.turn.isVisible }
         val marked = m?.let { marks[it.path] } != null
         val places = ArrayList<Pair<FolderPill, RectF>>()
         val narrow = length / 2 - button / 2 + rim - 2 * edge
-        var from = mid + button / 2 - rim + gap
-        for ((p, s) in sameWidth((if (marked) emptyList() else pills).map { it to it.fit(narrow) })) {
-            if (pillSide != 0) {
-                val a0 = if (pillSide > 0) length / 2 + button / 2 - rim + gap else length / 2 - button / 2 + rim - gap - s.y
-                places += p to seen(a0, a0 + s.y, 0f, s.x)
-                continue
+        val between = if (turned == 0) length - 2 * edge - 2 * t - 2 * gap else narrow
+        for ((p, s) in sameWidth((if (marked) emptyList() else pills).map { it to it.fit(min(narrow, between)) })) {
+            places += p to when {
+                pillSide > 0 -> (length / 2 + button / 2 - rim + gap).let { a0 -> seen(a0, a0 + s.y, 0f, s.x) }
+                pillSide < 0 -> (length / 2 - button / 2 + rim - gap - s.y).let { a0 -> seen(a0, a0 + s.y, 0f, s.x) }
+                else -> seen(length / 2 - s.x / 2, length / 2 + s.x / 2, mid - s.y / 2, mid + s.y / 2)
             }
-            val a0 = length / 2 - s.x / 2
-            for (o in taken.sortedBy { it[2] }) if (o[0] < a0 + s.x && o[1] > a0 && o[2] < from + s.y && o[3] > from) from = o[3] + gap
-            places += p to seen(a0, a0 + s.x, from, from + s.y)
-            from += s.y + gap
         }
         // the "no date set" warning may hang out of the info box over the photo (see Overhang): the buttons keep above it
         warning?.let { o -> places.filter { RectF.intersects(it.second, o) }.maxOfOrNull { it.second.bottom - o.top + gap }?.let { up -> for ((_, at) in places) at.offset(0f, -up) } }
@@ -2126,11 +2133,14 @@ class MainActivity : AppCompatActivity(), Turns {
             m == null || !infoArea.isVisible -> false
             mark != null -> true
             f == null || zoomed -> false
-            m.meta == null -> p.turn.isVisible
+            m.meta == null -> pillShows
             else -> true
         }
         if (mark == null) pillFolder = f
-        p.turn.isVisible = shows
+        pillShows = shows
+        // it lies over the menu button (upright) and its menu: not while that is open
+        p.turn.isVisible = shows && !menu.isVisible
+        blurRing()
         folders.closeIfStale()
         if (!shows) return
         // the trash alone
@@ -2147,6 +2157,20 @@ class MainActivity : AppCompatActivity(), Turns {
         return Pill(if (marked) R.drawable.ic_thumb_up else R.drawable.ic_arrow_forward, color, r?.first, below,
             if (marked) "Marked for moving to ${prefs.destinationLabel(f)}" else "Move to ${prefs.destinationLabel(f)}")
     }
+
+    // whether the pill is to show (see placeMark), also while the open menu hides it
+    private var pillShows = false
+
+    // Upright the button for the folder lies right over the menu button (see placePeeks), which shows through it blurred, so the folder
+    // stays readable: while that button shows there. shown: whether it does, if not as it is now.
+    private fun blurRing(shown: Boolean = firstPill.turn.isVisible && firstPill.turn.alpha > 0f) {
+        val covered = shown && overlayFrame.turned == 0 && current?.let { marks[it.path] } == null
+        if (covered == ringBlurred) return
+        ringBlurred = covered
+        val r = 3 * resources.displayMetrics.density
+        more.setRenderEffect(if (covered) RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL) else null)
+    }
+    private var ringBlurred = false
 
     // what a pill shows (see placeMark): its icon tinted with color (null: in its own colors), the destination's name and the folder below it
     private data class Pill(val icon: Int, val color: Int?, val root: String?, val name: String?, val description: String)
@@ -2197,6 +2221,7 @@ class MainActivity : AppCompatActivity(), Turns {
             fading = true
             turn.animate().alpha(0f).setDuration(300).withLayer().withEndAction { if (fading) close() }
             firstPill.turn.animate().alpha(1f).setDuration(300)
+            blurRing(true)
         }
         val isOpen get() = turn.isVisible
 
@@ -2253,6 +2278,7 @@ class MainActivity : AppCompatActivity(), Turns {
                 turn.alpha = 1f
                 firstPill.turn.animate().cancel()
                 firstPill.turn.alpha = 0f
+                blurRing()
             }
             if (pulling || touching) return
             if (offScreen()) close() else scroll.postDelayed(fade, 3000)
@@ -2349,6 +2375,9 @@ class MainActivity : AppCompatActivity(), Turns {
             stopFling()
             scroll.scrollTo(0, tall - (at.top - top).roundToInt())
             firstPill.turn.alpha = 0f
+            // hidden, it lets taps through to the menu button below it (see setupMenu)
+            firstPill.view.isClickable = false
+            blurRing()
             opening = false
             return true
         }
@@ -2369,6 +2398,8 @@ class MainActivity : AppCompatActivity(), Turns {
             rows.removeAllViews()
             firstPill.turn.animate().cancel()
             firstPill.turn.alpha = 1f
+            firstPill.view.isClickable = true
+            blurRing()
         }
 
         // when it is no longer for what shows: another photo, the button gone (zoomed in, marked, the info box hidden)
@@ -2431,6 +2462,7 @@ class MainActivity : AppCompatActivity(), Turns {
         header.noDate.findViewById<TurnFrame>(R.id.noDateText).turn = turned
         firstPill.turn.turn = turned
         folders.close()
+        blurRing()
         // the menu's buttons each on their own; in its rows (the marks button, turning and editing, what the screen turns with) each icon and
         // count, which then read from top to bottom; the divider stays as it is
         val turnable = (menu as ViewGroup).children.flatMap { if (it is LinearLayout) it.children.filter { v -> v.id != R.id.marksDivider } else sequenceOf(it) }
