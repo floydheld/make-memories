@@ -2210,10 +2210,11 @@ class MainActivity : AppCompatActivity(), Turns {
     // The folders the photo may belong in (see fitting) as a list to scroll, pulled out of the button for the last one by swiping up or down
     // on it: the button moves with the finger, the folders used before it following onto the screen below it, the most recent first. The
     // list spans the screen from the info box down, as wide as the widest of them, lined up with the button as seen: upright centered on it,
-    // sideways on the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges). It scrolls until the oldest is where
-    // the button was, and stretches past its ends like any list, springing back; flicked hard at its end, up at the end and down at the
-    // start, it flies off the screen and is gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for 3 s it fades
-    // out, the button fading in where it was (see idle). The folders behind the menu button don't show: they fade in as they come out from
+    // sideways on the side of the phone's bottom edge (by 90 the right edges, by -90 the left edges). It scrolls from where the button was
+    // (upright from right above the menu button: pulled out less than that, it goes there when let go) until the oldest is there, and
+    // stretches past its ends like any list, springing back; flicked hard at its end, up at the end and down at the start, it flies off the
+    // screen and is gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for
+    // 3 s it fades out, the button fading in where it was, after half a second when scrolled back to its start (see idle). The folders behind the menu button don't show: they fade in as they come out from
     // behind it (see shade). A tap anywhere else closes it at once, as do going back, turning, another photo and zooming in. As seen, like
     // the pill: its touches come turned with it, and while pulling they are handed on to the list.
     private inner class FolderList {
@@ -2233,6 +2234,11 @@ class MainActivity : AppCompatActivity(), Turns {
         private var dy = 0f
         // a finger on the list itself
         private var touching = false
+        // upright, how far the list's start lies above the button, clear of the menu button below it: while pulling out the first of it,
+        // the list is moved down by what is left of that (see handOn)
+        private var lift = 0f
+        // scrolled away from its start since it opened (see idle)
+        private var away = false
         // being filled and laid out (see open)
         private var opening = false
         // fading out, to close it (see idle): as one picture, the button fading in meanwhile
@@ -2247,7 +2253,11 @@ class MainActivity : AppCompatActivity(), Turns {
 
         init {
             scrim.setOnClickListener { close() }
-            scroll.setOnScrollChangeListener { _, _, _, _, _ -> shade(); idle() }
+            scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+                if (y > slop) away = true
+                shade()
+                idle()
+            }
             scroll.onTouching = { touching = it; idle() }
             scroll.onHardFling = { v -> if (pulling || !isOpen) false else { flyOff(v); true } }
             // a tap above or below the folders (not between them)
@@ -2278,8 +2288,12 @@ class MainActivity : AppCompatActivity(), Turns {
                     if (pulling) handOn(e)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pulling) {
-                    // flung on as far as it goes, not off the screen however hard (see onHardFling)
-                    handOn(e)
+                    // flung on as far as it goes, not off the screen however hard (see onHardFling); not pulled out as far as its start, it
+                    // goes there
+                    if (scroll.translationY > 0f) {
+                        MotionEvent.obtain(e).also { it.action = MotionEvent.ACTION_CANCEL; handOn(it) }.recycle()
+                        scroll.animate().translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).setUpdateListener { shade() }
+                    } else handOn(e)
                     pulling = false
                     idle()
                     return true
@@ -2289,7 +2303,7 @@ class MainActivity : AppCompatActivity(), Turns {
         }
 
         // Something happened to it: while a finger is on it, it stays as it is; let go, it fades out after 3 s unless something happens to it
-        // again
+        // again, after half a second when scrolled back to its start
         private fun idle() {
             if (!isOpen || opening) return
             scroll.removeCallbacks(fade)
@@ -2302,7 +2316,7 @@ class MainActivity : AppCompatActivity(), Turns {
                 blurRing()
             }
             if (pulling || touching || flying) return
-            scroll.postDelayed(fade, 3000)
+            scroll.postDelayed(fade, if (away && scroll.scrollY == 0) 500 else 3000)
         }
 
         // Flicked hard: it flies off the screen the way it was flicked, fading, and closes. velocity: as ScrollView.fling has it, more than 0
@@ -2316,21 +2330,29 @@ class MainActivity : AppCompatActivity(), Turns {
             scroll.animate().translationY(way.toFloat()).alpha(0f).setDuration(ms).setInterpolator(LinearInterpolator()).withEndAction { if (flying) close() }
         }
 
-        // The folders but the first by how far they are from the menu button, along the list: none behind it, fading in as they come out
-        // from behind it, whole a pill's height clear of it
+        // The folders but the first by how much of them lies behind the menu button, along the list: none right behind it, fading in as
+        // they come out from behind it, whole once clear of it
         private fun shade() {
             val ring = ringAt?.takeIf { more.isVisible }
             for (i in 1 until rows.childCount) {
                 val v = rows.getChildAt(i)
                 val a = if (ring == null) 1f else {
                     val y = foldersTop + scroll.translationY + v.top + v.height / 2f - scroll.scrollY
-                    ((abs(y - ring.y) - ringR) / v.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    // how far it lies out of the ring's reach
+                    ((abs(y - ring.y) + v.height / 2f - ringR) / v.height.coerceAtLeast(1)).coerceIn(0f, 1f)
                 }
                 if (v.alpha != a) v.alpha = a
             }
         }
 
-        private fun handOn(e: MotionEvent) = MotionEvent.obtain(e).also { it.offsetLocation(dx, dy); scroll.onTouchEvent(it) }.recycle()
+        // The finger pulling: as far as the list's start lies above the button it moves the list itself, then scrolls it
+        private fun handOn(e: MotionEvent) {
+            val up = downY - e.y
+            scroll.animate().cancel()
+            scroll.translationY = (lift - up).coerceIn(0f, lift)
+            if (lift > 0f) shade()
+            MotionEvent.obtain(e).also { it.offsetLocation(dx, dy + if (lift > 0f) min(up, lift) else 0f); scroll.onTouchEvent(it) }.recycle()
+        }
 
         // Fills it for the photo shown, the button's folder first right where the button is, and lays it out at once, so it scrolls from the
         // first move on; the button itself is hidden meanwhile. False when there is nothing more to pull out.
@@ -2382,8 +2404,10 @@ class MainActivity : AppCompatActivity(), Turns {
             // button where that lies there (see shade)
             val top = foldersTop
             val bottom = max(foldersBottom, at.bottom)
-            val clear = ringAt?.takeIf { more.isVisible }?.let { max(0f, ringR + made.last().second.y - abs(it.y - at.centerY())) } ?: 0f
-            rows.setPadding(0, (at.top - top).roundToInt().coerceAtLeast(0), 0, (bottom - at.bottom + clear).roundToInt())
+            val clear = ringAt?.takeIf { more.isVisible }?.let { max(0f, ringR + made.last().second.y / 2 + gap - abs(it.y - at.centerY())) } ?: 0f
+            // upright its start is above the menu button as well: until pulled there, the list is moved down so the first is at the button
+            lift = if (turned == 0) clear.roundToInt().toFloat() else 0f
+            rows.setPadding(0, (at.top - top - lift).roundToInt().coerceAtLeast(0), 0, (bottom - at.bottom + clear).roundToInt())
             val left = when (align) {
                 Gravity.END -> at.right - wide
                 Gravity.START -> at.left
@@ -2414,8 +2438,9 @@ class MainActivity : AppCompatActivity(), Turns {
             turn.animate().cancel()
             turn.alpha = 1f
             scroll.animate().cancel()
-            scroll.translationY = 0f
+            scroll.translationY = lift
             scroll.alpha = 1f
+            away = false
             firstPill.turn.animate().cancel()
             stopFling()
             scroll.scrollTo(0, 0)
