@@ -265,7 +265,7 @@
             android:requiresFadingEdge="vertical"
             android:scrollbars="none">
 
-            <LinearLayout
+            <io.github.floydheld.makememories.FolderRows
                 android:id="@+id/folderRows"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
