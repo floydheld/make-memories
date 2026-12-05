@@ -28,7 +28,7 @@ class Prefs(context: Context) {
     // the marked photos, in the order they were marked
     var marks: List<Mark>
         // the first versions kept only those marked for deletion
-        get() = if (sp.contains("marks")) JSONArray(sp.getString("marks", "[]")).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Mark(o.getString("path"), o.optString("to").takeIf { t -> t.isNotEmpty() }) } } } else readList("trash").map { Mark(it, null) }
+        get() = if (sp.contains("marks")) parsed("marks", sp.getString("marks", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Mark(o.getString("path"), o.optString("to").takeIf { t -> t.isNotEmpty() }) } } } } else readList("trash").map { Mark(it, null) }
         private set(v) = sp.edit {
             remove("trash")
             putString("marks", JSONArray(v.map { m -> JSONObject().put("path", m.path).apply { m.to?.let { put("to", it) } } }).toString())
@@ -41,7 +41,7 @@ class Prefs(context: Context) {
     // what the app moves and deletes (see Storage.recount): for the start screen, which reads a share in full only over a fast connection,
     // and for its years (see yearsOff)
     var counts: Map<String, Map<Int, Pair<Int, Int>>>
-        get() = JSONObject(sp.getString("yearCounts", "{}")!!).let { o -> o.keys().asSequence().associateWith { src -> o.getJSONObject(src).let { y -> y.keys().asSequence().associate { it.toInt() to y.getJSONArray(it).let { a -> a.getInt(0) to a.getInt(1) } } } } }
+        get() = parsed("yearCounts", sp.getString("yearCounts", "{}")!!) { raw -> JSONObject(raw).let { o -> o.keys().asSequence().associateWith { src -> o.getJSONObject(src).let { y -> y.keys().asSequence().associate { it.toInt() to y.getJSONArray(it).let { a -> a.getInt(0) to a.getInt(1) } } } } } }
         set(v) = sp.edit {
             remove("counts")
             putString("yearCounts", JSONObject(v.mapValues { (_, years) -> JSONObject(years.entries.associate { (y, c) -> "$y" to JSONArray(listOf(c.first, c.second)) }) }).toString())
@@ -64,12 +64,12 @@ class Prefs(context: Context) {
 
     // SMB logins; password is encrypted with Secret
     var servers: List<Server>
-        get() = JSONArray(sp.getString("servers", "[]")).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Server(o.getString("host"), o.getString("share"), o.getString("user"), o.getString("password")) } } }
+        get() = parsed("servers", sp.getString("servers", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Server(o.getString("host"), o.getString("share"), o.getString("user"), o.getString("password")) } } } }
         set(v) = sp.edit { putString("servers", JSONArray(v.map { JSONObject().put("host", it.host).put("share", it.share).put("user", it.user).put("password", it.password) }).toString()) }
 
     // named folders photos get sorted into: name to path
     var destinations: List<Pair<String, String>>
-        get() = JSONArray(sp.getString("destinations", "[]")).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> o.getString("name") to o.getString("path") } } }
+        get() = parsed("destinations", sp.getString("destinations", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> o.getString("name") to o.getString("path") } } } }
         set(v) = sp.edit { putString("destinations", JSONArray(v.map { JSONObject().put("name", it.first).put("path", it.second) }).toString()) }
 
     // destination folders photos were last moved to and when (ms), most recent first; the move window shows those without a date of their own,
@@ -78,14 +78,13 @@ class Prefs(context: Context) {
     var history: List<Pair<String, Long>>
         // the first versions kept only the folders: those count as used now
         get() = if (sp.contains("recent")) sp.getString("recent", "[]")!!.let { raw ->
-                historyRead?.takeIf { it.first == raw }?.second ?: JSONArray(raw).let { a -> List(a.length()) { a.getJSONArray(it).let { e -> e.getString(0) to e.getLong(1) } } }.also { historyRead = raw to it }
+                parsed("recent", raw) { JSONArray(it).let { a -> List(a.length()) { a.getJSONArray(it).let { e -> e.getString(0) to e.getLong(1) } } } }
             }
             else System.currentTimeMillis().let { now -> readList("history").map { it to now } }
         set(v) = sp.edit {
             remove("history")
             putString("recent", JSONArray(v.distinctBy { it.first }.map { JSONArray().put(it.first).put(it.second) }).toString())
         }
-    private var historyRead: Pair<String, List<Pair<String, Long>>>? = null
 
     // how many days a folder stays among the recent ones in the move window
     var recentDays: Int
@@ -107,7 +106,7 @@ class Prefs(context: Context) {
 
     // an API key per person
     var immichKeys: List<ImmichKey>
-        get() = JSONArray(sp.getString("immichKeys", "[]")).let { a -> List(a.length()) { keyOf(a.getJSONObject(it)) } }
+        get() = parsed("immichKeys", sp.getString("immichKeys", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { keyOf(a.getJSONObject(it)) } } }
         set(v) = sp.edit { putString("immichKeys", JSONArray(v.map(::keyJson)).toString()) }
     private fun keyOf(o: JSONObject) = ImmichKey(o.getString("key"), o.getString("name"), o.optString("userId").ifEmpty { null }, o.getBoolean("rescan"), o.getBoolean("describe"), o.optBoolean("memories"), o.optBoolean("albums"), o.optJSONArray("permissions")?.let { p -> List(p.length()) { p.getString(it) } }.orEmpty())
     private fun keyJson(k: ImmichKey) = JSONObject().put("key", k.key).put("name", k.name).put("userId", k.userId ?: "").put("rescan", k.rescan).put("describe", k.describe).put("memories", k.memories).put("albums", k.albums).put("permissions", JSONArray(k.permissions))
@@ -142,17 +141,17 @@ class Prefs(context: Context) {
 
     // the photos uploaded to Immich only to search for similar ones (see MainActivity.similar), for deleting them there (see SettingsActivity)
     var immichUploads: List<ImmichUpload>
-        get() = JSONArray(sp.getString("immichUploads", "[]")).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> ImmichUpload(o.getString("user"), o.getString("asset"), o.optString("name"), o.optLong("at")) } } }
+        get() = parsed("immichUploads", sp.getString("immichUploads", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> ImmichUpload(o.getString("user"), o.getString("asset"), o.optString("name"), o.optLong("at")) } } } }
         set(v) = sp.edit { putString("immichUploads", JSONArray(v.map { JSONObject().put("user", it.user).put("asset", it.asset).put("name", it.name).put("at", it.at) }).toString()) }
 
     // camera model -> name used in Immich descriptions
     var cameraAliases: Map<String, String>
-        get() = sp.getString("cameraAliases", null)?.let(::readMap) ?: DEFAULT_CAMERA_ALIASES
+        get() = sp.getString("cameraAliases", null)?.let { parsed("cameraAliases", it, ::readMap) } ?: DEFAULT_CAMERA_ALIASES
         set(v) = sp.edit { putString("cameraAliases", JSONObject(v).toString()) }
 
     // camera models found in Immich without an alias: model -> make
     var unknownCameras: Map<String, String>
-        get() = readMap(sp.getString("unknownCameras", "{}")!!)
+        get() = parsed("unknownCameras", sp.getString("unknownCameras", "{}")!!, ::readMap)
         set(v) = sp.edit { putString("unknownCameras", JSONObject(v).toString()) }
 
     var theme: String?
@@ -162,7 +161,7 @@ class Prefs(context: Context) {
     // folders offered below the move window's buttons: a name, where <year> stands for the year chosen there, and the destination it is in
     var shortcuts: List<Pair<String, String>>
         // the first version kept only the names: those go into the first destination
-        get() = if (sp.contains("shortcuts")) JSONArray(sp.getString("shortcuts", "[]")).let { a -> List(a.length()) { i -> a.optJSONObject(i)?.let { o -> o.getString("name") to o.getString("destination") } ?: (a.getString(i) to destinations.firstOrNull()?.second.orEmpty()) } }
+        get() = if (sp.contains("shortcuts")) parsed("shortcuts", sp.getString("shortcuts", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { i -> a.optJSONObject(i)?.let { o -> o.getString("name") to o.getString("destination") } ?: (a.getString(i) to destinations.firstOrNull()?.second.orEmpty()) } } }
             else destinations.firstOrNull()?.let { (_, path) -> listOf("<year> misto" to path, "<year> kids" to path) }.orEmpty()
         set(v) = sp.edit { putString("shortcuts", JSONArray(v.map { JSONObject().put("name", it.first).put("destination", it.second) }).toString()) }
 
@@ -280,11 +279,19 @@ class Prefs(context: Context) {
     fun destinationLabel(to: String) = destinations.filter { to.startsWith(it.second + "/") }.maxByOrNull { it.second.length }?.let { it.first + to.removePrefix(it.second) } ?: displayPath(to)
 
     private fun readMap(json: String) = JSONObject(json).let { o -> o.keys().asSequence().associateWithTo(LinkedHashMap()) { o.getString(it) } }
-    private fun readList(key: String) = JSONArray(sp.getString(key, "[]")).let { a -> List(a.length()) { a.getString(it) } }
+    private fun readList(key: String) = parsed("list $key", sp.getString(key, "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getString(it) } } }
     private fun writeList(key: String, v: List<String>) = sp.edit { putString(key, JSONArray(v).toString()) }
+
+    // What was read of a setting kept as JSON text, for as long as that text stays the same: the lists are asked for often, by every Prefs
+    // made (see read). Not to be changed by those who get it.
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> parsed(key: String, raw: String, parse: (String) -> T): T =
+        read[key]?.takeIf { it.first == raw }?.second as T? ?: parse(raw).also { read[key] = raw to it }
 
     companion object {
         // see updateMarks
         private val MARKS = Any()
+        // see parsed
+        private val read = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Any>>()
     }
 }
