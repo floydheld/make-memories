@@ -154,7 +154,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
     }
 
     private fun unmark(list: List<Mark>) {
-        prefs.marks = prefs.marks - list.toSet()
+        prefs.updateMarks { all -> all - list.toSet() }
         changed(emptyList())
         refresh()
         if (marks.isEmpty()) close()
@@ -191,7 +191,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                         gone to list.filter { m -> m !in gone && m.to != null && Storage.exists("${m.to}/${m.path.substringAfterLast('/')}") }.toSet()
                     }
                 }.getOrElse { return@launch showError(activity, "Couldn't access the folders", it) }
-                if (gone.isNotEmpty()) prefs.marks = prefs.marks - gone
+                if (gone.isNotEmpty()) prefs.updateMarks { all -> all - gone }
                 for (m in list) {
                     if (m in gone) continue
                     val to = m.to ?: continue
@@ -247,7 +247,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                 val todo = list.filter { it !in gone && (it.to == null || it in names || it in drops) }
                 if (gone.isNotEmpty()) notify("${gone.size} marked ${if (gone.size == 1) "file was" else "files were"} moved or deleted outside the app")
                 if (home.isNotEmpty()) {
-                    prefs.marks = prefs.marks - home.toSet()
+                    prefs.updateMarks { all -> all - home.toSet() }
                     notify(if (home.size == 1) "${home[0].path.substringAfterLast('/')} is in ${home[0].to!!.substringAfterLast('/')} already" else "${home.size} are in their folders already")
                 }
                 if (gone.isNotEmpty() || home.isNotEmpty()) {

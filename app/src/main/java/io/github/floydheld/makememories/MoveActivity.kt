@@ -226,7 +226,7 @@ class MoveActivity : AppCompatActivity(), Turns {
             if (from == path) path = to
         }
         // a mark it had stays with it
-        prefs.marks = prefs.marks.map { m -> pairs.firstOrNull { it.first == m.path }?.let { m.copy(path = it.second) } ?: m }
+        prefs.updateMarks { all -> all.map { m -> pairs.firstOrNull { it.first == m.path }?.let { m.copy(path = it.second) } ?: m } }
         meta = null
         showHeader(photoTime)
         report(false)
@@ -617,7 +617,7 @@ class MoveActivity : AppCompatActivity(), Turns {
 // Marks the photo for moving to the folder instead of what it was marked for before; the folder counts as used from now on, and its
 // destination is where the move window starts next time
 fun markMove(prefs: Prefs, path: String, folder: String) {
-    prefs.marks = prefs.marks.filter { it.path != path } + Mark(path, folder)
+    prefs.updateMarks { all -> all.filter { it.path != path } + Mark(path, folder) }
     prefs.history = listOf(folder to System.currentTimeMillis()) + prefs.history
     prefs.destinations.filter { folder.startsWith(it.second + "/") }.maxByOrNull { it.second.length }?.let { prefs.lastRoot = it.second }
 }

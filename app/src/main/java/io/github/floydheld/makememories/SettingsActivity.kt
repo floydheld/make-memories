@@ -491,7 +491,7 @@ class SettingsActivity : AppCompatActivity() {
                         prefs.destinations = prefs.destinations.map { it.first to move(it.second) }
                         prefs.history = prefs.history.map { move(it.first) to it.second }
                         prefs.shortcuts = prefs.shortcuts.map { it.first to move(it.second) }
-                        prefs.marks = prefs.marks.map { Mark(move(it.path), it.to?.let(move)) }
+                        prefs.updateMarks { all -> all.map { Mark(move(it.path), it.to?.let(move)) } }
                         prefs.lastRoot = prefs.lastRoot?.let(move)
                     }
                     build()

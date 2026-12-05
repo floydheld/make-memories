@@ -360,7 +360,7 @@ object Storage {
             p.shortcuts = p.shortcuts.map { it.first to move(it.second) }
             p.history = p.history.map { move(it.first) to it.second }
             p.lastRoot = p.lastRoot?.let(move)
-            p.marks = p.marks.map { Mark(move(it.path), it.to?.let(move)) }
+            p.updateMarks { all -> all.map { Mark(move(it.path), it.to?.let(move)) } }
             renamed += from to to
         }
         Seen.renamed(from, to)

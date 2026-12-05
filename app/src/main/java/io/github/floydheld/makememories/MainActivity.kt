@@ -2622,7 +2622,7 @@ class MainActivity : AppCompatActivity(), Turns {
     // Marks the file for deletion without touching it (see Mark)
     private fun markForDeletion(m: Media) {
         if (m !in items) return
-        prefs.marks = prefs.marks.filter { it.path != m.path } + Mark(m.path, null)
+        prefs.updateMarks { all -> all.filter { it.path != m.path } + Mark(m.path, null) }
         marked(m)
     }
 
@@ -2743,7 +2743,7 @@ class MainActivity : AppCompatActivity(), Turns {
             }
             if (moving == from) moving = to
         }
-        prefs.marks = prefs.marks.map { m -> pairs.firstOrNull { it.first == m.path }?.let { m.copy(path = it.second) } ?: m }
+        prefs.updateMarks { all -> all.map { m -> pairs.firstOrNull { it.first == m.path }?.let { m.copy(path = it.second) } ?: m } }
         marks = prefs.marks.associateByTo(LinkedHashMap()) { it.path }
         for ((_, to) in pairs) reloadMedia(to)
         // a video shown goes on under its new name where it was, as it was
@@ -2900,7 +2900,7 @@ class MainActivity : AppCompatActivity(), Turns {
         val missing = withContext(Dispatchers.IO) { paths.filterNot { runCatching { Storage.exists(it) }.getOrDefault(true) } }.toSet()
         if (missing.isEmpty()) return@launch
         val before = current
-        prefs.marks = prefs.marks.filter { it.path !in missing }
+        prefs.updateMarks { all -> all.filter { it.path !in missing } }
         removeFromList(missing)
         syncMarks(before)
         notify("${missing.size} marked ${if (missing.size == 1) "file was" else "files were"} moved or deleted outside the app")

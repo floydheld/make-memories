@@ -29,10 +29,13 @@ class Prefs(context: Context) {
     var marks: List<Mark>
         // the first versions kept only those marked for deletion
         get() = if (sp.contains("marks")) JSONArray(sp.getString("marks", "[]")).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Mark(o.getString("path"), o.optString("to").takeIf { t -> t.isNotEmpty() }) } } } else readList("trash").map { Mark(it, null) }
-        set(v) = sp.edit {
+        private set(v) = sp.edit {
             remove("trash")
             putString("marks", JSONArray(v.map { m -> JSONObject().put("path", m.path).apply { m.to?.let { put("to", it) } } }).toString())
         }
+
+    // Changes the marks: one change at a time, as the job applying them (see ApplyMarks) drops each one done while the gallery may mark more
+    fun updateMarks(change: (List<Mark>) -> List<Mark>) = synchronized(MARKS) { marks = change(marks) }
 
     // How many photos and videos each source holds, by the year in their names (0: none there), as last read in full and since kept up with
     // what the app moves and deletes (see Storage.recount): for the start screen, which reads a share in full only over a fast connection,
@@ -279,4 +282,9 @@ class Prefs(context: Context) {
     private fun readMap(json: String) = JSONObject(json).let { o -> o.keys().asSequence().associateWithTo(LinkedHashMap()) { o.getString(it) } }
     private fun readList(key: String) = JSONArray(sp.getString(key, "[]")).let { a -> List(a.length()) { a.getString(it) } }
     private fun writeList(key: String, v: List<String>) = sp.edit { putString(key, JSONArray(v).toString()) }
+
+    companion object {
+        // see updateMarks
+        private val MARKS = Any()
+    }
 }
