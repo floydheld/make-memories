@@ -2217,8 +2217,10 @@ class MainActivity : AppCompatActivity(), Turns {
     // screen and is gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for
     // 3 s it fades out, the button fading in where it was, after half a second when scrolled back to its start (see idle). Upright the
     // folders but the first show only above the menu button, fading in line by line as they come out from behind it (see shade). A tap
-    // anywhere else closes it at once, as do going back, turning, another photo and zooming in. As seen, like the pill: its touches come
-    // turned with it, and while pulling they move the list (see handOn).
+    // anywhere else closes it at once, as do going back, turning, another photo and zooming in. Opening, the button's folder grows from
+    // the see-through button to an opaque one as wide as the others (see grow); sideways the others slide in from the bottom as seen, and
+    // the menu button hides while it is open, as it would lie over it. As seen, like the pill: its touches come turned with it, and while
+    // pulling they move the list (see handOn).
     private inner class FolderList {
         private val turn: TurnFrame = findViewById(R.id.folderList)
         private val scroll: FolderScroll = findViewById(R.id.folderScroll)
@@ -2249,6 +2251,7 @@ class MainActivity : AppCompatActivity(), Turns {
             fading = true
             turn.animate().alpha(0f).setDuration(900).withLayer().withEndAction { if (fading) close() }
             firstPill.turn.animate().alpha(1f).setDuration(900)
+            ringFor(false, 900)
             blurRing(true)
         }
         val isOpen get() = turn.isVisible
@@ -2340,10 +2343,48 @@ class MainActivity : AppCompatActivity(), Turns {
                 turn.alpha = 1f
                 firstPill.turn.animate().cancel()
                 firstPill.turn.alpha = 0f
+                ringFor(true, 0)
                 blurRing()
             }
             if (pulling || touching || flying) return
-            scroll.postDelayed(fade, if (away && scroll.scrollY <= start) 500 else 3000)
+            scroll.postDelayed(fade, if (away && atStart()) 500 else 3000)
+        }
+
+        // back at its start, or as good as: less than half a folder from it (a fling may stop short of it)
+        private fun atStart() = scroll.scrollY <= start + max(slop, (rows.getChildAt(0)?.height ?: 0) / 2)
+
+        // Sideways the menu button lies over the list: it fades out while the list is open (open: it is), and can't be tapped then
+        private fun ringFor(open: Boolean, ms: Long) {
+            if (overlayFrame.turned == 0 || !more.isVisible && !open) return
+            more.animate().cancel()
+            more.isClickable = !open
+            if (ms == 0L) more.alpha = if (open) 0f else 1f
+            else more.animate().alpha(if (open) 0f else 1f).setDuration(ms)
+        }
+
+        // Opening: the button's folder grows from the see-through button (as wide as it, narrow) to an opaque one as wide as the others;
+        // sideways the others slide in from the bottom as seen meanwhile
+        private var growing: ValueAnimator? = null
+        private fun grow(narrow: Int, wide: Int) {
+            growing?.cancel()
+            val first = rows.getChildAt(0) ?: return
+            val pill = first.findViewById<View>(R.id.pill)
+            val others = (1 until rows.childCount).map { rows.getChildAt(it) }
+            val below = if (overlayFrame.turned != 0) scroll.height.toFloat() else 0f
+            for (v in others) v.translationY = below
+            fun at(f: Float) {
+                pill.layoutParams = pill.layoutParams.apply { width = (narrow + (wide - narrow) * f).roundToInt() }
+                pill.background.alpha = (128 + 127 * f).roundToInt()
+                for (v in others) v.translationY = below * (1 - f)
+            }
+            at(0f)
+            growing = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 250
+                interpolator = DecelerateInterpolator()
+                addUpdateListener { at(it.animatedValue as Float) }
+                doOnEnd { if (growing === this) growing = null }
+                start()
+            }
         }
 
         // Flicked hard: it flies off the screen the way it was flicked, fading, and closes. velocity: as ScrollView.fling has it, more than 0
@@ -2471,6 +2512,8 @@ class MainActivity : AppCompatActivity(), Turns {
             firstPill.view.jumpDrawablesToCurrentState()
             firstPill.view.isClickable = false
             blurRing()
+            ringFor(true, 150)
+            grow(at.width().roundToInt(), wide)
             opening = false
             return true
         }
@@ -2479,6 +2522,9 @@ class MainActivity : AppCompatActivity(), Turns {
         private fun stopFling() = scroll.smoothScrollBy(0, 0)
 
         fun close() {
+            growing?.cancel()
+            growing = null
+            if (isOpen && !fading) ringFor(false, 150)
             stopFling()
             scroll.removeCallbacks(fade)
             fading = false
