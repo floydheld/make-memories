@@ -103,7 +103,7 @@ fun cardDialog(activity: Activity, title: String, message: CharSequence? = null,
     var which: Int? = null
     val turn = if (upright) 0 else activity.turn
     val button = { text: String, code: Int ->
-        MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+        MaterialButton(activity, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             this.text = text
             isAllCaps = false
             setOnClickListener {

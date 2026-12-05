@@ -184,7 +184,7 @@ fun pickFolder(activity: AppCompatActivity, start: String?, roots: List<Pair<Str
         addView(step)
     }
     val useButton = MaterialButton(activity).apply { text = use }
-    val cancel = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+    val cancel = MaterialButton(activity, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
         text = "Cancel"
         isAllCaps = false
     }
