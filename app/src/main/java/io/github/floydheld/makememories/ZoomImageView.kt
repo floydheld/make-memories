@@ -27,7 +27,7 @@ fun fitRect(viewW: Float, viewH: Float, free: RectF, w: Float, h: Float, inFree:
 }
 // Fits its drawable (see fitRect) and zooms/pans with a matrix, never drawing over the free strips. Zoom and position are kept
 // relative to the fitted photo, so the same zoom and spot can carry over to the next photo when comparing.
-class ZoomImageView(context: Context, attrs: AttributeSet?) : ImageView(context, attrs) {
+class ZoomImageView(context: Context, attrs: AttributeSet?) : androidx.appcompat.widget.AppCompatImageView(context, attrs) {
     // 1 = fitted
     var zoom = 1f
         private set

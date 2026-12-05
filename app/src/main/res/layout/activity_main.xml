@@ -422,7 +422,7 @@
                             android:layout_margin="8dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_thumb_up"
-                            android:tint="?attr/colorPrimary" />
+                            app:tint="?attr/colorPrimary" />
                     </FrameLayout>
 
                     <!-- shows or hides the photos marked for deletion -->

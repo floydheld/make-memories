@@ -12,6 +12,8 @@ import kotlin.math.roundToInt
 
 // One line of info text. When it doesn't fit it scrolls to a little past its end and back, like the folder names (see ScrollText); turned, or
 // with cutMiddle, it is shortened in the middle instead.
+// the text attributes are read by their place in the list asked for, which lint takes for a mistake
+@android.annotation.SuppressLint("ResourceType")
 class InfoText(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private var start = 0L

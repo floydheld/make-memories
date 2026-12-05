@@ -98,7 +98,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.media3.common.MediaItem as PlayerItem
 
-// The photo viewer: one photo or video at a time, in folder/name order
+// The photo viewer: one photo or video at a time, in folder/name order. Its video player takes settings media3 may still change.
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class MainActivity : AppCompatActivity(), Turns {
     private lateinit var prefs: Prefs
     private lateinit var screen: View

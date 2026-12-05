@@ -9,6 +9,8 @@ import android.view.View
 import kotlin.math.sin
 
 // Three dots bouncing one after the other, in place of a line of text that is still on its way. Takes textSize and textColor like InfoText.
+// the text attributes are read by their place in the list asked for, which lint takes for a mistake
+@android.annotation.SuppressLint("ResourceType")
 class LoadingDots(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
