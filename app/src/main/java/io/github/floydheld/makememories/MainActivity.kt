@@ -2215,7 +2215,7 @@ class MainActivity : AppCompatActivity(), Turns {
     // (upright from right above the menu button: pulled out less than that, it goes there when let go) until the oldest is there, and
     // stretches past its ends like any list, springing back; flicked hard at its end, up at the end and down at the start, it flies off the
     // screen and is gone (see FolderScroll.onHardFling). Let go, it goes on as flung and stays, to scroll and tap a folder; left alone for
-    // 3 s it fades out, the button fading in where it was, after half a second when scrolled back to its start (see idle). Upright the
+    // 3 s it fades out, the button fading in where it was, after half a second when at its start (see idle). Upright the
     // folders but the first show only above the menu button, fading in line by line as they come out from behind it (see shade). A tap
     // anywhere else closes it at once, as do going back, turning, another photo and zooming in. Opening, the button's folder grows from
     // the see-through button to an opaque one as wide as the others (see grow); sideways the others slide in from the bottom as seen, and
@@ -2241,8 +2241,6 @@ class MainActivity : AppCompatActivity(), Turns {
         private var lift = 0
         // where it is scrolled to at its start
         private var start = 0
-        // scrolled away from its start since it opened (see idle)
-        private var away = false
         // being filled and laid out (see open)
         private var opening = false
         // fading out, to close it (see idle): as one picture, the button fading in meanwhile
@@ -2261,7 +2259,6 @@ class MainActivity : AppCompatActivity(), Turns {
             scroll.setOnScrollChangeListener { _, _, y, _, _ ->
                 // once at its start, it doesn't go back below it
                 if (y >= start) scroll.floor = start
-                if (y > start + slop) away = true
                 shade()
                 idle()
             }
@@ -2333,7 +2330,7 @@ class MainActivity : AppCompatActivity(), Turns {
         }
 
         // Something happened to it: while a finger is on it, it stays as it is; let go, it fades out after 3 s unless something happens to it
-        // again, after half a second when scrolled back to its start
+        // again, after half a second when at its start (also right after opening, when let go there)
         private fun idle() {
             if (!isOpen || opening) return
             scroll.removeCallbacks(fade)
@@ -2347,7 +2344,7 @@ class MainActivity : AppCompatActivity(), Turns {
                 blurRing()
             }
             if (pulling || touching || flying) return
-            scroll.postDelayed(fade, if (away && atStart()) 500 else 3000)
+            scroll.postDelayed(fade, if (atStart()) 500 else 3000)
         }
 
         // back at its start, or as good as: less than half a folder from it (a fling may stop short of it)
@@ -2498,7 +2495,6 @@ class MainActivity : AppCompatActivity(), Turns {
             rows.animate().cancel()
             rows.translationY = 0f
             rows.alpha = 1f
-            away = false
             firstPill.turn.animate().cancel()
             stopFling()
             scroll.floor = start - lift
