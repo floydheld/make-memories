@@ -3,6 +3,7 @@ package io.github.floydheld.makememories
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
@@ -134,6 +135,10 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
             .setProgress(total, done, false)
             .setOngoing(true)
             .setSilent(true)
+            // tapped, the app comes to the front with the shovel window (see MainActivity.onCreate)
+            .setContentIntent(applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)?.let {
+                PendingIntent.getActivity(applicationContext, 0, it, PendingIntent.FLAG_IMMUTABLE)
+            })
             .build()
         setForeground(ForegroundInfo(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC))
     }

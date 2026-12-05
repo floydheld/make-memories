@@ -368,9 +368,11 @@ class MainActivity : AppCompatActivity(), Turns {
         // made anew (another theme chosen in settings, or Android let go of it meanwhile): back at the source and photo shown before
         resumeSource = savedInstanceState?.getString(STATE_ROOT)
         resumeAt = savedInstanceState?.getString(STATE_AT)
-        // the job carrying out the marks, followed while the app is in front: its progress in the shovel window, its outcome once it is done
+        // the job carrying out the marks, followed while the app is in front: its progress in the shovel window, which opens when the app comes
+        // back while it runs (not the start screen), its outcome once it is done
         androidx.work.WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData(ApplyMarks.WORK_NAME).observe(this) { infos ->
             marksJob = infos.lastOrNull()
+            if (ApplyMarks.running(marksJob) && shovel == null) openShovel()
             shovel?.showJob(marksJob)
             if (!ApplyMarks.running(marksJob)) applied()
         }
@@ -607,7 +609,8 @@ class MainActivity : AppCompatActivity(), Turns {
         if (!localNetworkAsked && !LocalNetwork.granted(this)) { localNetworkAsked = true; askLocalNetwork.launch(LocalNetwork.PERMISSION) }
         val again = resumeSource?.takeIf { root == null && it in prefs.sources }
         resumeSource = null
-        if (again != null) open(again, at = resumeAt) else if (root == null || root !in prefs.sources) chooseSource()
+        // the shovel window stays in front: the start screen shows once it is closed
+        if (again != null) open(again, at = resumeAt) else if (shovel == null && (root == null || root !in prefs.sources)) chooseSource()
         editing?.let { e ->
             editing = null
             editDone(e)
@@ -2894,10 +2897,13 @@ class MainActivity : AppCompatActivity(), Turns {
         }
     }
 
-    // Marks of files that are gone, moved or deleted outside the app, are forgotten
+    // Marks of files that are gone, moved or deleted outside the app, are forgotten. Not while the marks are being applied: the files the job
+    // moves would look gone. Those it moved during the check aren't marked any more after it.
     private fun forgetMissing() = lifecycleScope.launch {
+        if (ApplyMarks.running(marksJob)) return@launch
         val paths = marks.keys.toList()
         val missing = withContext(Dispatchers.IO) { paths.filterNot { runCatching { Storage.exists(it) }.getOrDefault(true) } }.toSet()
+            .let { gone -> prefs.marks.mapNotNullTo(HashSet()) { it.path.takeIf { p -> p in gone } } }
         if (missing.isEmpty()) return@launch
         val before = current
         prefs.updateMarks { all -> all.filter { it.path !in missing } }
@@ -2977,7 +2983,8 @@ class MainActivity : AppCompatActivity(), Turns {
         if (popup.isVisible) return fadeOut(popup)
         if (menu.isVisible) return menuScrim.performClick().let {}
         if (folders.isOpen) return folders.close()
-        shovel?.let { return it.close() }
+        // the shovel window stays while the marks are being applied: back leaves the app then, which goes on with them
+        shovel?.let { return if (it.applying) moveTaskToBack(true).let {} else it.close() }
         // back to the start screen, where back leaves the app; upright, or as the phone is held when the screen turns with it, so the shovel
         // window opened from there is too
         stopVideo()

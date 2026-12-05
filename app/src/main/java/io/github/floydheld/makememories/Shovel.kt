@@ -78,6 +78,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
             })
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
     }
+    private lateinit var back: MaterialButton
     private lateinit var undoAll: MaterialButton
     private lateinit var applyAll: MaterialButton
 
@@ -95,7 +96,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                 orientation = LinearLayout.HORIZONTAL
                 setPadding((20 * dp).toInt(), (12 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt())
                 // closes the window, as Back does, leaving the marks as they are
-                addView(MaterialButton(activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                addView(MaterialButton(activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).also { back = it }.apply {
                     text = "Back"
                     // on one line: the three share the width, so less room at the sides
                     maxLines = 1
@@ -133,9 +134,12 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
         ViewCompat.requestApplyInsets(view)
     }
 
-    // not while marks are being carried out
+    // the marks are being looked into or carried out: the window stays open till that is done
+    val applying get() = working || jobRunning
+
+    // not while marks are being carried out (see applying)
     fun close() {
-        if (working || view.parent == null) return
+        if (applying || view.parent == null) return
         content.removeView(view)
         closed()
     }
@@ -278,7 +282,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
         val count = w?.progress?.getString(ApplyMarks.KEY_COUNT)
         jobText.text = (if (count != null) "Applying $count: ${w.progress.getString(ApplyMarks.KEY_WHAT).orEmpty()}" else "Applying…") +
             "\nIt goes on when you leave the app."
-        for (b in listOf(undoAll, applyAll)) b.isEnabled = !jobRunning
+        for (b in listOf(back, undoAll, applyAll)) b.isEnabled = !jobRunning
         // the marks carried out so far leave the list
         refresh()
     }
