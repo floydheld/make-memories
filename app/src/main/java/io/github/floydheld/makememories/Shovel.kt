@@ -48,7 +48,11 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
     private val dp = activity.resources.displayMetrics.density
     private val color = { attr: Int -> MaterialColors.getColor(activity, attr, Color.GRAY) }
     private val marks = prefs.marks.toMutableList()
-    private val thumbs = HashMap<String, Bitmap?>()
+    // the thumbnails read (null for one that couldn't be), as many as fit in 32 MB: the ones scrolled past long ago are read again when needed
+    private class Thumb(val bitmap: Bitmap?)
+    private val thumbs = object : android.util.LruCache<String, Thumb>(32 shl 20) {
+        override fun sizeOf(key: String, value: Thumb) = maxOf(1, value.bitmap?.allocationByteCount ?: 0)
+    }
     private val adapter = Adapter()
     private val content = activity.findViewById<ViewGroup>(android.R.id.content)
     private lateinit var view: View
@@ -575,11 +579,12 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                 b.alpha = if (jobRunning) 0.38f else 1f
             }
             holder.thumb.contentDescription = m.path.substringAfterLast('/')
-            holder.thumb.setImageBitmap(thumbs[m.path])
-            if (thumbs.containsKey(m.path)) return
+            val known = thumbs[m.path]
+            holder.thumb.setImageBitmap(known?.bitmap)
+            if (known != null) return
             activity.lifecycleScope.launch {
                 val bmp = withContext(Dispatchers.IO) { runCatching { Storage.thumbnail(m.path, (128 * dp).toInt()) }.getOrNull() }
-                thumbs[m.path] = bmp
+                thumbs.put(m.path, Thumb(bmp))
                 if (holder.path == m.path) holder.thumb.setImageBitmap(bmp)
             }
         }
