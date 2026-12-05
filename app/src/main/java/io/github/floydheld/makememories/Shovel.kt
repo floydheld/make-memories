@@ -53,6 +53,8 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
     private val thumbs = object : android.util.LruCache<String, Thumb>(32 shl 20) {
         override fun sizeOf(key: String, value: Thumb) = maxOf(1, value.bitmap?.allocationByteCount ?: 0)
     }
+    // those being read
+    private val loading = HashSet<String>()
     private val adapter = Adapter()
     private val content = activity.findViewById<ViewGroup>(android.R.id.content)
     private lateinit var view: View
@@ -530,9 +532,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
 
     private fun notify(text: String) = android.widget.Toast.makeText(activity, text, android.widget.Toast.LENGTH_LONG).show()
 
-    private class Holder(view: View, val thumb: ImageView, val text: TextView, val undo: ImageButton, val go: ImageButton) : RecyclerView.ViewHolder(view) {
-        var path = ""
-    }
+    private class Holder(view: View, val thumb: ImageView, val text: TextView, val undo: ImageButton, val go: ImageButton) : RecyclerView.ViewHolder(view)
 
     private inner class Adapter : RecyclerView.Adapter<Holder>() {
         override fun getItemCount() = marks.size
@@ -575,7 +575,6 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val m = marks[position]
-            holder.path = m.path
             holder.text.text = m.to?.let(prefs::destinationLabel).orEmpty()
             holder.go.setImageResource(if (m.to == null) R.drawable.ic_trash else R.drawable.ic_thumb_up)
             holder.go.imageTintList = if (m.to == null) null else ColorStateList.valueOf(color(androidx.appcompat.R.attr.colorPrimary))
@@ -589,11 +588,14 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
             holder.thumb.contentDescription = m.path.substringAfterLast('/')
             val known = thumbs[m.path]
             holder.thumb.setImageBitmap(known?.bitmap)
-            if (known != null) return
+            // read once, also while the list is shown anew for each mark the job carries out; then the row shows it, wherever it is now
+            if (known != null || !loading.add(m.path)) return
             activity.lifecycleScope.launch {
                 val bmp = withContext(Dispatchers.IO) { runCatching { Storage.thumbnail(m.path, (128 * dp).toInt()) }.getOrNull() }
+                loading.remove(m.path)
                 thumbs.put(m.path, Thumb(bmp))
-                if (holder.path == m.path) holder.thumb.setImageBitmap(bmp)
+                // with a payload, so the row stays as it is but for its picture, rather than fading over into another one
+                marks.indexOfFirst { it.path == m.path }.takeIf { it >= 0 }?.let { notifyItemChanged(it, Unit) }
             }
         }
     }
