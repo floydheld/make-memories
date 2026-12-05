@@ -105,10 +105,12 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                             Seen.added(to)
                         }
                     }.onFailure { problems += "$name: ${it.message}" }
-                }
-                if (finished) {
-                    prefs.marks = prefs.marks - m
-                    done++
+                    // here, before the job may hear it was stopped meanwhile (which it does on its way back from here): a photo moved must
+                    // not stay marked
+                    if (finished) {
+                        prefs.marks = prefs.marks - m
+                        done++
+                    }
                 }
             }
         } finally {
