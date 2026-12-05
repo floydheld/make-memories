@@ -391,7 +391,7 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 // square, as wide as its half, the picture cut to that, as the thumbnails in the list are
-                addView(object : ImageView(activity) {
+                addView(object : androidx.appcompat.widget.AppCompatImageView(activity) {
                     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(widthMeasureSpec, widthMeasureSpec)
                 }.apply {
                     setImageBitmap(side.second.picture)
