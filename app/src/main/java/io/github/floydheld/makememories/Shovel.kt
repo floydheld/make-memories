@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 // The marked photos (see Mark) in a window filling the screen, over the gallery, turned with a photo shown sideways (see Turns): each with its thumbnail, where it
-// goes (nothing for one to delete), a button to unmark it and one to carry its mark out right away; below them Back, Undo all and Apply all, without
+// goes (nothing for one to delete) and its file's name, a button to unmark it and one to carry its mark out right away; below them Back, Undo all and Apply all, without
 // asking again. Applying only asks where the folder has a file of that name already (see apply). The gallery hears of every change
 // (changed), with the files that left their place and where each went (null when deleted), and when the window closes (closed). It lies in
 // the activity's content, not in a window of its own, so the spinner (see busy) shows over it. Back closes it, leaving the marks as they are.
@@ -571,7 +571,11 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val m = marks[position]
-            holder.text.text = m.to?.let(prefs::destinationLabel).orEmpty()
+            // where it goes (nothing for one to delete), and below it which file it is
+            holder.text.text = buildSpannedString {
+                m.to?.let { append(prefs.destinationLabel(it)).append("\n") }
+                scale(.85f) { color(color(com.google.android.material.R.attr.colorOnSurfaceVariant)) { append(m.path.substringAfterLast('/')) } }
+            }
             holder.go.setImageResource(if (m.to == null) R.drawable.ic_trash else R.drawable.ic_thumb_up)
             holder.go.imageTintList = if (m.to == null) null else ColorStateList.valueOf(color(androidx.appcompat.R.attr.colorPrimary))
             holder.go.contentDescription = if (m.to == null) "Delete it now" else "Move it now"
