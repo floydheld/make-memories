@@ -115,6 +115,7 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
             }
         } finally {
+            now = null
             Storage.tellMediaStore(context, moved.flatMap { listOfNotNull(it.first, it.second) })
             File(context.filesDir, PLAN).delete()
             val result = JSONObject().put("done", done).put("stopped", isStopped).put("problems", JSONArray(problems))
@@ -125,6 +126,7 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private suspend fun report(count: String, what: String, done: Int, total: Int) {
+        now = Now(count, what, done, total)
         setProgress(workDataOf(KEY_COUNT to count, KEY_WHAT to what, KEY_DONE to done, KEY_TOTAL to total))
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Applying marks", NotificationManager.IMPORTANCE_LOW))
@@ -147,7 +149,14 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
     // whether it was stopped before the end, and what couldn't be done
     class Outcome(val moved: List<Pair<String, String?>>, val done: Int, val stopped: Boolean, val problems: List<String>)
 
+    // How far the job got, as it tells the notification: the step it is at ("3 / 12"), what it does there, how many steps are done, of how
+    // many
+    class Now(val count: String, val what: String, val done: Int, val total: Int)
+
     companion object {
+        // How far the running job got (see Now), right away for the shovel window in the same app: what the job tells WorkManager reaches
+        // it late, many steps behind when they go fast. Null while none runs.
+        @Volatile var now: Now? = null
         const val WORK_NAME = "apply-marks"
         const val KEY_COUNT = "count"
         const val KEY_WHAT = "what"

@@ -45,6 +45,10 @@ import kotlin.coroutines.resume
 // the activity's content, not in a window of its own, so the spinner (see busy) shows over it. Back closes it, leaving the marks as they are.
 class Shovel(private val activity: AppCompatActivity, private val changed: (List<Pair<String, String?>>) -> Unit, private val closed: () -> Unit) {
     private val prefs = Prefs(activity)
+    private companion object {
+        // how often the job's progress is shown anew (see tick), ms
+        const val TICK = 300L
+    }
     private val dp = activity.resources.displayMetrics.density
     private val color = { attr: Int -> MaterialColors.getColor(activity, attr, Color.GRAY) }
     private val marks = prefs.marks.toMutableList()
@@ -282,15 +286,33 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
     fun showJob(w: WorkInfo?, starting: Boolean = false) {
         jobRunning = starting || ApplyMarks.running(w)
         jobBox.isVisible = jobRunning
-        val total = w?.progress?.getInt(ApplyMarks.KEY_TOTAL, 0) ?: 0
-        jobBar.isIndeterminate = total <= 0
-        if (total > 0) jobBar.setProgressCompat((w?.progress?.getInt(ApplyMarks.KEY_DONE, 0) ?: 0) * 100 / total, true)
-        val count = w?.progress?.getString(ApplyMarks.KEY_COUNT)
-        jobText.text = (if (count != null) "Applying $count: ${w.progress.getString(ApplyMarks.KEY_WHAT).orEmpty()}" else "Applying…") +
-            "\nIt goes on when you leave the app."
+        showProgress(w)
         for (b in listOf(back, undoAll, applyAll)) b.isEnabled = !jobRunning
         // the marks carried out so far leave the list
         refresh()
+        ui.removeCallbacks(tick)
+        if (jobRunning) ui.postDelayed(tick, TICK)
+    }
+
+    // The bar and text telling how far the job got: as it is now when it runs in this app (see ApplyMarks.now), else as WorkManager last
+    // told (w)
+    private fun showProgress(w: WorkInfo?) {
+        val now = ApplyMarks.now ?: w?.progress?.let { p -> p.getString(ApplyMarks.KEY_COUNT)?.let { ApplyMarks.Now(it, p.getString(ApplyMarks.KEY_WHAT).orEmpty(), p.getInt(ApplyMarks.KEY_DONE, 0), p.getInt(ApplyMarks.KEY_TOTAL, 0)) } }
+        val total = now?.total ?: 0
+        jobBar.isIndeterminate = total <= 0
+        if (now != null && total > 0) jobBar.setProgressCompat(now.done * 100 / total, true)
+        jobText.text = (if (now != null) "Applying ${now.count}: ${now.what}" else "Applying…") + "\nIt goes on when you leave the app."
+    }
+
+    // while the job runs, its progress and the marks left are shown anew a few times a second, as WorkManager tells late
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!jobRunning || view.parent == null) return
+            showProgress(null)
+            if (prefs.marks.size != marks.size) refresh()
+            ui.postDelayed(this, TICK)
+        }
     }
 
     // the job is done (see MainActivity.applied): the marks it left, and the window closed when there are none
