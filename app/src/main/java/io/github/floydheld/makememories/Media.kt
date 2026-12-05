@@ -672,10 +672,12 @@ object Storage {
     }.getOrNull()
 }
 
-// Album folders: "2024.05.01 Rome", named for the day the event started (see eventFolder), or "07 Garden", numbered
-class EventFolder(val date: LocalDate, val dateText: String, private val rest: String, private val format: DateTimeFormatter, val nameStart: Int) {
-    // the name with another date, written the way this one is
-    fun redated(day: LocalDate) = day.format(format) + rest
+// Album folders: "2024.05.01 Rome", named for the day the event started (see eventFolder), or "07 Garden", numbered. range: the event's last
+// day after the date, as written ("-03" in "2024.05.01-03 Rome"), or empty.
+class EventFolder(val date: LocalDate, val dateText: String, private val rest: String, private val format: DateTimeFormatter, val nameStart: Int, private val range: String = "") {
+    // The name with another date, written the way this one is. The event's last day stays for a day earlier in the same month, where it is
+    // still right; else the name keeps only the date it starts on ("2024.05.01-03 Rome" for 30 April is "2024.04.30 Rome").
+    fun redated(day: LocalDate) = day.format(format) + if (day < date && day.withDayOfMonth(1) == date.withDayOfMonth(1)) rest else rest.removePrefix(range)
 }
 
 // the date at the start of a folder's name: year, month, day apart (2024.05.01, 2024-5-1, 2024_05_01, 2024 05 01), together (20240501), or
@@ -687,7 +689,7 @@ private val FOLDER_DATES = listOf(
 )
 // what may follow the date before the event's name: the event's last day ("2017.05.20-22 Rome", "2017.05.30-06.01 Rome"), a dot
 // ("2017.10.21. Graz"), spaces, dashes and underscores
-private val AFTER_FOLDER_DATE = Regex("""^(?:\s*-\s*\d\d?(?:[-._]\d\d?)?(?!\d))?\.?[\s_-]*""")
+private val AFTER_FOLDER_DATE = Regex("""^(\s*-\s*\d\d?(?:[-._]\d\d?)?(?!\d))?\.?[\s_-]*""")
 
 // The date a folder is named for, however it is written, or null when its name doesn't start with one
 fun eventFolder(name: String): EventFolder? {
@@ -699,7 +701,8 @@ fun eventFolder(name: String): EventFolder? {
     val mm = if (mo.length == 1) "M" else "MM"
     val dd = if (d.length == 1) "d" else "dd"
     val end = m.range.last + 1
-    return EventFolder(date, name.take(end), name.substring(end), DateTimeFormatter.ofPattern(if (i < 2) "yyyy$s$mm$s$dd" else "$dd$s$mm${s}yyyy"), end + AFTER_FOLDER_DATE.find(name.substring(end))!!.value.length)
+    val after = AFTER_FOLDER_DATE.find(name.substring(end))!!
+    return EventFolder(date, name.take(end), name.substring(end), DateTimeFormatter.ofPattern(if (i < 2) "yyyy$s$mm$s$dd" else "$dd$s$mm${s}yyyy"), end + after.value.length, after.groupValues[1])
 }
 
 val NUMBERED_FOLDER = Regex("""^\d+ .+$""")
