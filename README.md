@@ -29,6 +29,7 @@ The APKs are signed with the app's own key, SHA-256 fingerprint:
 ## Build
 
 `./gradlew assembleRelease` builds an unsigned APK, `./gradlew assembleDebug` one signed with your debug key.
+`./gradlew testDebugUnitTest` runs the tests of how dates and names are read.
 
 ## Licence
 

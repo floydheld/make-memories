@@ -54,6 +54,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    // the unit tests (see src/test) reach code whose files also use Android's classes, which do nothing there
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         // duplicate metadata files from smbj's crypto dependencies
         resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
