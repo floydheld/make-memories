@@ -381,25 +381,29 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
         }
     }
 
-    // Two files of one name next to each other, to tell them apart: each one's picture (a tap shows it big, see enlarge), where it is, its date,
-    // its size in pixels (a video's length too), the file's size and its quality (see quality), in bold what the other has otherwise. With all
-    // of that alike, it says that they still differ.
+    // Two files of one name next to each other, to tell them apart: each one's picture, square (a tap shows it whole and big, see enlarge),
+    // where it is, its date, its size in pixels (a video's length too), the file's size and its quality (see quality), in bold what the other
+    // has otherwise. With all of that alike, it says that they still differ.
     private fun sideBySide(left: Pair<String, Storage.Glance>, right: Pair<String, Storage.Glance>): View {
         val lines = { g: Storage.Glance -> listOf(g.date?.format(DATE_TIME).orEmpty(), "${g.width} × ${g.height}" + if (g.durationMs > 0) "  ${formatTime(g.durationMs)}" else "", "%,d KB".format(g.bytes / 1024), quality(g)) }
         val strong = color(com.google.android.material.R.attr.colorOnSurface)
         val column = { side: Pair<String, Storage.Glance>, other: Storage.Glance ->
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(ImageView(activity).apply {
+                // square, as wide as its half, the picture cut to that, as the thumbnails in the list are
+                addView(object : ImageView(activity) {
+                    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(widthMeasureSpec, widthMeasureSpec)
+                }.apply {
                     setImageBitmap(side.second.picture)
                     contentDescription = side.first
-                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    scaleType = ImageView.ScaleType.CENTER_CROP
                     if (side.second.picture != null) setOnClickListener { enlarge(if (side === left) listOf(left, right) else listOf(right, left), lines) }
                     background = GradientDrawable().apply {
                         cornerRadius = 8 * dp
                         setColor(color(com.google.android.material.R.attr.colorSurface))
                     }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (150 * dp).toInt()))
+                    clipToOutline = true
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 addView(TextView(activity).apply {
                     setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
                     setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant))
