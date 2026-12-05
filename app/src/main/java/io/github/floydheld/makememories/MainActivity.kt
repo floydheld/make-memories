@@ -2836,13 +2836,17 @@ class MainActivity : AppCompatActivity(), Turns {
         }
     }
 
-    // Marks of files that are gone, moved or deleted outside the app, are forgotten. Not while the marks are being applied: the files the job
-    // moves would look gone. Those it moved during the check aren't marked any more after it.
+    // Marks of files that are gone, moved or deleted outside the app, are forgotten. Those on the phone are looked for each time the app comes
+    // back, those on shares (a trip to the server each) once after it started (see sharesChecked); applying the marks finds any gone since.
+    // Not while the marks are being applied: the files the job moves would look gone. Those it moved during the check aren't marked any more
+    // after it.
     private fun forgetMissing() = lifecycleScope.launch {
         if (ApplyMarks.running(marksJob)) return@launch
-        val paths = marks.keys.toList()
+        val shares = !sharesChecked
+        val paths = marks.keys.filter { shares || !Storage.isSmb(it) }
         val missing = withContext(Dispatchers.IO) { paths.filterNot { runCatching { Storage.exists(it) }.getOrDefault(true) } }.toSet()
             .let { gone -> prefs.marks.mapNotNullTo(HashSet()) { it.path.takeIf { p -> p in gone } } }
+        if (shares) sharesChecked = true
         if (missing.isEmpty()) return@launch
         val before = current
         prefs.updateMarks { all -> all.filter { it.path !in missing } }
@@ -3132,6 +3136,8 @@ class MainActivity : AppCompatActivity(), Turns {
     }
 
     companion object {
+        // the marks on shares were looked for since the app started (see forgetMissing)
+        private var sharesChecked = false
         // the start screen counts a source's photos and videos up to this many
         const val COUNT_LIMIT = 100
         // the chip in front of the years on the start screen that switches them all on or off
