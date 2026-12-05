@@ -348,6 +348,10 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                     activity.lifecycleScope.launch {
                         while (true) {
                             val n = askText(activity, "Name for this one", free, 0 until free.length - ext.length, "Use this name") ?: return@launch
+                            badName(n, Storage.isSmb(folder))?.let {
+                                notify(it)
+                                continue
+                            }
                             if (n != free && !busy(activity, null) { runCatching { !taken(n) }.getOrDefault(false) }) {
                                 notify("$n is there too")
                                 continue

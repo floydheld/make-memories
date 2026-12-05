@@ -748,6 +748,17 @@ private val VIDEO_KEYS = listOf(
     MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION to "Rotation",
 )
 
+// Why a file or folder can't have that name, or null when it can. On a share also no \ : * ? " < > |, which the server refuses (a \ would
+// even make folders of the name), and no dot or space at the end, which it drops.
+fun badName(name: String, onShare: Boolean): String? = when {
+    name.isBlank() -> "A name can't be empty"
+    name == "." || name == ".." -> "A name can't be . or .."
+    '/' in name || name.any { it < ' ' } -> "A name can't contain /"
+    onShare && name.any { it in "\\:*?\"<>|" } -> "On a share a name can't contain \\ : * ? \" < > |"
+    onShare && (name.endsWith('.') || name.endsWith(' ')) -> "On a share a name can't end in a dot or a space"
+    else -> null
+}
+
 // a path as people read it: "Phone/DCIM/Camera" or "nas/photos/2024"
 // a share by its name, as in settings, without the server's address
 fun displayPath(p: String) = if (Storage.isSmb(p)) p.removePrefix("smb://").substringAfter('/') else "Phone" + p.removePrefix(android.os.Environment.getExternalStorageDirectory().path)

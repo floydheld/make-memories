@@ -26,7 +26,10 @@ suspend fun renamePhoto(activity: AppCompatActivity, path: String): List<Pair<St
     val name = path.substringAfterLast('/')
     val base = name.substringBeforeLast('.')
     val newName = askText(activity, "Rename $name", name, 0 until base.length, "Rename")?.takeIf { it != name } ?: return null
-    if ('/' in newName) return null.also { showError(activity, "Couldn't rename $name", IllegalArgumentException("a file name can't contain /")) }
+    badName(newName, Storage.isSmb(path))?.let {
+        showError(activity, "Couldn't rename $name", IllegalArgumentException(it))
+        return null
+    }
     val folder = path.substringBeforeLast('/')
     val related = busy(activity, null) { runCatching { Storage.related(path) }.getOrDefault(emptyList()) }
     val newBase = newName.substringBeforeLast('.')

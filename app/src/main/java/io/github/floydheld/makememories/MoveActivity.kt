@@ -452,7 +452,8 @@ class MoveActivity : AppCompatActivity(), Turns {
         // "2024.05.01 Rome" or, for a folder inside it, "2024.05.01 Rome/day 2"
         val go = {
             val name = input.text.toString().trim().trim('/')
-            if (name.isEmpty() || name.split('/').any { it.isBlank() || it == "." || it == ".." }) toast(if (name.isEmpty()) "Enter a folder name" else "That isn't a folder name")
+            val bad = if (name.isEmpty()) "Enter a folder name" else name.split('/').firstNotNullOfOrNull { badName(it, Storage.isSmb(chosen.second)) }
+            if (bad != null) toast(bad)
             else {
                 dialog.dismiss()
                 moveTo("${chosen.second}/$year/$name")
@@ -586,7 +587,7 @@ class MoveActivity : AppCompatActivity(), Turns {
             if (io { Storage.exists(folder) } != true) return@launch toast("$name doesn't exist yet, so there is nothing to rename")
             val from = eventFolder(name)?.nameStart ?: (name.indexOf(' ') + 1)
             val newName = askText(this@MoveActivity, "Rename $name", name, from until name.length, "Rename and move") ?: return@launch
-            if ('/' in newName) return@launch toast("The folder name can't contain /")
+            badName(newName, Storage.isSmb(folder))?.let { return@launch toast(it) }
             renameFolder(folder, newName)?.let(::moveTo)
         }
     }

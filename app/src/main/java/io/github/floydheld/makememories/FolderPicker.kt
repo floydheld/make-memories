@@ -315,7 +315,7 @@ fun pickFolder(activity: AppCompatActivity, start: String?, roots: List<Pair<Str
         // a new folder in this one, opened right away
         if (e == new) return@setOnItemClickListener d?.let { here -> activity.lifecycleScope.launch {
             val name = askText(activity, "New folder in ${label(here)}", "", null, "Create")?.trim()?.takeIf { it.isNotEmpty() } ?: return@launch
-            if ('/' in name || name == "." || name == "..") return@launch showError(activity, "Can't use that name", IllegalArgumentException("A folder name can't contain / or be . or .."))
+            badName(name, Storage.isSmb(here))?.let { return@launch showError(activity, "Can't use that name", IllegalArgumentException(it)) }
             val made = "$here/$name"
             busy(activity, "Creating $name") { runCatching { Storage.mkdirs(made) } }.onFailure { return@launch showError(activity, "Couldn't create $name", it) }
             if (dir != here) return@launch
@@ -339,7 +339,7 @@ fun pickFolder(activity: AppCompatActivity, start: String?, roots: List<Pair<Str
             val name = e.substringAfterLast('/')
             // an event folder's name after its date, ready to be typed over
             val newName = askText(activity, "Rename $name", name, (eventFolder(name)?.nameStart ?: 0) until name.length, "Rename")?.takeIf { it != name } ?: return@launch
-            if ('/' in newName || newName == "." || newName == "..") return@launch showError(activity, "Can't use that name", IllegalArgumentException("A folder name can't contain / or be . or .."))
+            badName(newName, Storage.isSmb(e))?.let { return@launch showError(activity, "Can't use that name", IllegalArgumentException(it)) }
             val paths = busy(activity, "Renaming $name") { runCatching { Storage.renameFolder(e, "${e.substringBeforeLast('/')}/$newName") } }.getOrElse { return@launch showError(activity, "Couldn't rename $name", it) }
             Storage.tellMediaStore(activity, paths)
             media.remove(e)
