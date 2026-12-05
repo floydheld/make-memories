@@ -1793,7 +1793,7 @@ class MainActivity : AppCompatActivity(), Turns {
         val t = rowDepth
         // sideways the folder's button goes above the menu button as seen: further along the edge by 90, back toward its start by -90; the
         // preview on that side (the next one by 90, the previous one by -90) leaves room for it, whether it shows or not, so the previews
-        // don't change size from photo to photo
+        // don't change size from photo to photo, and the other one is as small, so both are alike
         val pillSide = when (turned) {
             90 -> 1
             -90 -> -1
@@ -1805,8 +1805,8 @@ class MainActivity : AppCompatActivity(), Turns {
             val aspect = { dir: Int -> items.getOrNull(index + dir)?.let(::peekOf)?.let { 1f } }
             // each at most as long as half of what the menu button leaves of the edge
             val half = (length - 2 * edge - button - 2 * gap) / 2
+            val most = if (pillSide != 0) half - pillTall - gap else half
             for (dir in listOf(-1, 1)) aspect(dir)?.let { a ->
-                val most = if (dir == pillSide) half - pillTall - gap else half
                 // as seen the thickness is its height upright and its width sideways
                 val along = if (turned == 0) min(t * a, most) else min(t / a, most)
                 val depth = if (turned == 0) along / a else along * a
