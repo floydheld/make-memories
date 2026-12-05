@@ -397,8 +397,8 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
                 }, gap().apply { topMargin = (16 * dp).toInt() })
                 // room for the pencil
                 both.updatePadding(right = (52 * dp).toInt())
-                addView(row(card("Keep only $that", "this one is deleted")) { pick(Clash.Drop) }, gap())
-                addView(row(card("Keep only this one", "$that is deleted")) { pick(Clash.Replace) }, gap())
+                addView(row(card("Keep only $that", "this one goes to the trash")) { pick(Clash.Drop) }, gap())
+                addView(row(card("Keep only this one", "$that goes to the trash")) { pick(Clash.Replace) }, gap())
             }
             dialog = cardDialog(activity, title, body = body, negative = "Skip") { if (cont.isActive) cont.resume(answer) }
             cont.invokeOnCancellation { dialog.dismiss() }

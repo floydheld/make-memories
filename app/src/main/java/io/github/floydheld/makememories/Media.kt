@@ -133,8 +133,9 @@ object Storage {
 
     // The kept counts (see Prefs.counts) and lists (see Listings) follow each photo or video the app moves or deletes: by is -1 for one gone,
     // 1 for one come
+    // (those in the trash aren't counted, see Trash)
     fun recount(p: String, by: Int) = synchronized(this) {
-        if (p.substringAfterLast('.', "").lowercase().let { it !in PHOTO_EXT && it !in VIDEO_EXT }) return@synchronized
+        if (Trash.isIn(p) || p.substringAfterLast('.', "").lowercase().let { it !in PHOTO_EXT && it !in VIDEO_EXT }) return@synchronized
         Listings.follow(p, by)
         val prefs = Prefs(Smb.context)
         val all = prefs.counts
@@ -198,6 +199,9 @@ object Storage {
         Progress.say("Reading ${displayPath(dir)}")
         return children(dir).filter { it.second && !hidden(it.first) }.map { it.first }.sortedWith(::naturalCompare)
     }
+
+    // every file below the folder, hidden ones too
+    fun files(dir: String): List<String> = children(dir).flatMap { (p, isDir) -> if (isDir) files(p) else listOf(p) }
 
     // the useless files (see junk) directly in a folder without files, and its hidden folders (which then hold nothing of use either), folders ending in "/"
     fun leftovers(dir: String) = entries(dir).filter { junk(it) || it.isDir && hidden(it.path) }.map { if (it.isDir) it.path + "/" else it.path }.sortedWith(::naturalCompare)
@@ -373,7 +377,7 @@ object Storage {
         if (local.isNotEmpty()) MediaScannerConnection.scanFile(context, local.toTypedArray(), null, null)
     }
 
-    // Returns the paths that could not be deleted
+    // Deletes for good (see Trash for what the app deletes); returns the paths that could not be deleted
     fun delete(context: Context, paths: List<String>): List<String> {
         val failed = paths.filter { p ->
             runCatching {

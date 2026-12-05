@@ -1,6 +1,6 @@
 # make memories
 
-An Android app for sorting photos and videos into albums. Browse a folder on the phone or on a network share (SMB), and for each photo decide where it belongs: swipe up to mark it for an event folder like `2024/2024.05.01 Rome`, swipe down to mark it for deletion. The marks are applied together at the end, so nothing is touched until you say so.
+An Android app for sorting photos and videos into albums. Browse a folder on the phone or on a network share (SMB), and for each photo decide where it belongs: swipe up to mark it for an event folder like `2024/2024.05.01 Rome`, swipe down to mark it for deletion. The marks are applied together at the end, so nothing is touched until you say so, and what is deleted goes to a trash on its own storage for 30 days, to put it back from settings.
 
 <p>
 <img src="docs/start.jpg" alt="Start screen: the source folders, each with how many of its photos are marked to move or delete, and the button to undo or apply the marks" width="200">

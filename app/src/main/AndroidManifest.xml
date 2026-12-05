@@ -68,6 +68,7 @@
         <activity android:name=".MoveActivity" android:screenOrientation="portrait" android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".ImmichActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ImmichResultsActivity" android:screenOrientation="portrait" />
+        <activity android:name=".TrashActivity" android:screenOrientation="portrait" />
         <!-- hands files to other apps for editing (see MainActivity.edit) -->
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />

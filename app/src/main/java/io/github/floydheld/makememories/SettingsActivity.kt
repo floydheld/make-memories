@@ -319,6 +319,7 @@ class SettingsActivity : AppCompatActivity() {
         section("Folders")
         val servers = prefs.servers.size
         pageCard(PAGE_FOLDERS, "Source and destination folders", "${prefs.sources.size} source ${if (prefs.sources.size == 1) "folder" else "folders"}, ${prefs.destinations.size} ${if (prefs.destinations.size == 1) "destination" else "destinations"}, ${prefs.shortcuts.size} shortcuts")
+        card("Deleted", "Photos and videos deleted by applying marks, kept ${Trash.DAYS} days to put them back") { startActivity(Intent(this, TrashActivity::class.java)) }
         pageCard(PAGE_SMB, "SMB shares", if (servers == 0) "None yet: folders on a NAS or computer" else "$servers ${if (servers == 1) "share" else "shares"}" + if (prefs.servers.any { Secret.decrypt(it.password) == null }) " · a password is needed" else "")
 
         section("Browsing")

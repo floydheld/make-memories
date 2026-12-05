@@ -22,9 +22,10 @@ import org.json.JSONObject
 import java.io.File
 
 // Carries out the marks the shovel window checked and asked about (see Shovel.apply), as a job of its own: it goes on when the app is left
-// or the screen is off, with a notification telling how far it got. Each photo with its related files (see Storage.related) is deleted, or
-// moved into its folder under the name chosen there. Each mark carried out is unmarked right away, so marks left after a stop are those still
-// to do. What it moved and what it couldn't goes to RESULT, for the app to show when it is next in front (see MainActivity.applied).
+// or the screen is off, with a notification telling how far it got. Each photo with its related files (see Storage.related) is deleted, into
+// the trash (see Trash), or moved into its folder under the name chosen there. Each mark carried out is unmarked right away, so marks left
+// after a stop are those still to do. What it moved and what it couldn't goes to RESULT, for the app to show when it is next in front (see
+// MainActivity.applied).
 class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     // One mark to carry out: name, the name in its folder (null for one to delete); twin: its folder has the very same file under that name
     // already (or gets it with another mark), and the delete was agreed to. drop: another file of its name is kept instead, so it is deleted
@@ -43,6 +44,8 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val prefs = Prefs(context)
         val plan = runCatching { JSONArray(File(context.filesDir, PLAN).readText()).let { a -> List(a.length()) { Step.of(a.getJSONObject(it)) } } }.getOrElse { return Result.failure() }
         val moved = ArrayList<Pair<String, String?>>()
+        // the folder in the trash for the files deleted this time (see Trash)
+        val run = Trash.run()
         val problems = ArrayList<String>()
         var done = 0
         try {
@@ -63,7 +66,7 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                         val related = Storage.related(m.path)
                         val to = m.to
                         val delete = { paths: List<String> ->
-                            val failed = Storage.delete(context, paths)
+                            val failed = Trash.put(context, paths, run)
                             for (p in paths) if (p !in failed) moved += p to null
                             if (m.path !in failed) finished = true
                             if (failed.isNotEmpty()) error("couldn't delete ${failed.joinToString { it.substringAfterLast('/') }}")
@@ -91,7 +94,7 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                             if (step.replaces >= 0 && Storage.exists("$to/$newName")) {
                                 if (Storage.size("$to/$newName") != step.replaces) error("the one in ${to.substringAfterLast('/')} changed meanwhile")
                                 val old = listOf("$to/$newName") + Storage.related("$to/$newName")
-                                val failed = Storage.delete(context, old)
+                                val failed = Trash.put(context, old, run)
                                 for (p in old) if (p !in failed) moved += p to null
                                 if (failed.isNotEmpty()) error("couldn't delete ${failed.joinToString { it.substringAfterLast('/') }} in ${to.substringAfterLast('/')}")
                             }
@@ -114,6 +117,8 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     }
                 }
             }
+            // what is in the trashes used longer than Trash.DAYS goes for good now
+            withContext(Dispatchers.IO) { moved.filter { it.second == null }.map { Trash.root(it.first) }.distinct().forEach { runCatching { Trash.clean(it) } } }
         } finally {
             now = null
             Storage.tellMediaStore(context, moved.flatMap { listOfNotNull(it.first, it.second) })
