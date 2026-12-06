@@ -1821,7 +1821,7 @@ class MainActivity : AppCompatActivity(), Turns {
         }
         // Upright the menu button in the middle of the edge, level with the previews. Sideways it and the folder's button share the room
         // between the previews (as long as they are when there are any), the same space before, between and after them: along the edge, where
-        // each starts; away from it both reach as far as the previews do.
+        // each starts; away from it the menu button reaches as far as the previews do.
         val mid = max(t, button) / 2
         val shared = length - 2 * edge - 2 * min(t, most) - 2 * gap
         val space = (shared - ring - pillTall) / 3
@@ -1832,16 +1832,17 @@ class MainActivity : AppCompatActivity(), Turns {
             .let { PointF(it.left, it.top) }
         // the button for the folder: upright right over the menu button, centered on it, which shows faintly through it (see blurRing), no
         // wider than the room between the previews, and as wide as the room right of the menu button at most; sideways next to it as seen (see
-        // space), from the edge on, as wide as the previews are thick (its folder shortened to fit).
+        // space), from the edge on, as wide as the previews are at most thick, also when they are thinner (its folder shortened to fit).
         val pills = listOf(firstPill).filter { it.turn.isVisible }
         val marked = m?.let { marks[it.path] } != null
         val places = ArrayList<Pair<FolderPill, RectF>>()
         val narrow = length / 2 - button / 2 + rim - 2 * edge
         val between = if (turned == 0) length - 2 * edge - 2 * t - 2 * gap else narrow
-        val fitted = (if (marked) emptyList() else pills).map { it to it.fit(if (pillSide == 0) min(narrow, between) else t) }
+        val wide = 2 * thin
+        val fitted = (if (marked) emptyList() else pills).map { it to it.fit(if (pillSide == 0) min(narrow, between) else wide) }
         val sized = if (pillSide == 0) sameWidth(fitted) else fitted.map { (p, s) ->
-            if (p.view.minimumWidth != t.roundToInt()) p.view.minimumWidth = t.roundToInt()
-            p to PointF(max(s.x, t), s.y)
+            if (p.view.minimumWidth != wide.roundToInt()) p.view.minimumWidth = wide.roundToInt()
+            p to PointF(max(s.x, wide), s.y)
         }
         for ((p, s) in sized) {
             places += p to when {
