@@ -1819,17 +1819,16 @@ class MainActivity : AppCompatActivity(), Turns {
                 arrows[dir] = RectF(ax, sp.centerY() - arrowTall / 2, ax + arrowWide, sp.centerY() + arrowTall / 2)
             }
         }
-        // Upright the menu button in the middle of the edge, level with the previews. Sideways it and the folder's button share the room
-        // between the previews (as long as they are when there are any), the same space before, between and after them: along the edge, where
-        // each starts; away from it the menu button reaches as far as the previews do.
-        val mid = max(t, button) / 2
+        // Upright the menu button in the middle of the edge. Sideways it and the folder's button share the room between the previews (as long
+        // as they are when there are any), the same space before, between and after them: along the edge, where each starts. Away from the
+        // edge the menu button reaches as far as the previews do (mid: its middle), upright the folder's button over it too.
+        val mid = max(t, ring) - ring / 2
         val shared = length - 2 * edge - 2 * min(t, most) - 2 * gap
         val space = (shared - ring - pillTall) / 3
         val first = length / 2 - shared / 2 + space
         val ringStart = if (pillSide < 0) first + pillTall + space else first
         val pillStart = if (pillSide < 0) first else first + ring + space
-        val buttonAt = (if (pillSide == 0) seen(length / 2, length / 2, mid, mid) else (ringStart + ring / 2).let { c -> (t - ring / 2).let { d -> seen(c, c, d, d) } })
-            .let { PointF(it.left, it.top) }
+        val buttonAt = (if (pillSide == 0) length / 2 else ringStart + ring / 2).let { c -> seen(c, c, mid, mid).let { PointF(it.left, it.top) } }
         // the button for the folder: upright right over the menu button, centered on it, which shows faintly through it (see blurRing), no
         // wider than the room between the previews, and as wide as the room right of the menu button at most; sideways next to it as seen (see
         // space), from the edge on, as wide as the previews are at most thick, also when they are thinner (its folder shortened to fit).
@@ -1847,7 +1846,7 @@ class MainActivity : AppCompatActivity(), Turns {
         for ((p, s) in sized) {
             places += p to when {
                 pillSide != 0 -> (pillStart + (pillTall - s.y) / 2).let { a0 -> seen(a0, a0 + s.y, 0f, s.x) }
-                else -> seen(length / 2 - s.x / 2, length / 2 + s.x / 2, mid - s.y / 2, mid + s.y / 2)
+                else -> (max(t, s.y)).let { d -> seen(length / 2 - s.x / 2, length / 2 + s.x / 2, d - s.y, d) }
             }
         }
         // the "no date set" warning may hang out of the info box over the photo (see Overhang): the buttons keep above it
