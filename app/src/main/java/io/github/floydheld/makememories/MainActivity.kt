@@ -1821,23 +1821,29 @@ class MainActivity : AppCompatActivity(), Turns {
         }
         // Upright the menu button in the middle of the edge, level with the previews. Sideways it and the folder's button share the room
         // between the previews (as long as they are when there are any), the same space before, between and after them: along the edge, where
-        // each starts.
+        // each starts; away from it both reach as far as the previews do.
         val mid = max(t, button) / 2
         val shared = length - 2 * edge - 2 * min(t, most) - 2 * gap
         val space = (shared - ring - pillTall) / 3
         val first = length / 2 - shared / 2 + space
         val ringStart = if (pillSide < 0) first + pillTall + space else first
         val pillStart = if (pillSide < 0) first else first + ring + space
-        val buttonAt = (if (pillSide == 0) length / 2 else ringStart + ring / 2).let { c -> seen(c, c, mid, mid).let { PointF(it.left, it.top) } }
+        val buttonAt = (if (pillSide == 0) seen(length / 2, length / 2, mid, mid) else (ringStart + ring / 2).let { c -> (t - ring / 2).let { d -> seen(c, c, d, d) } })
+            .let { PointF(it.left, it.top) }
         // the button for the folder: upright right over the menu button, centered on it, which shows faintly through it (see blurRing), no
-        // wider than the room between the previews; sideways next to it as seen (see space), from the edge on. As wide as the room right of the menu button
-        // upright, at most.
+        // wider than the room between the previews, and as wide as the room right of the menu button at most; sideways next to it as seen (see
+        // space), from the edge on, as wide as the previews are thick (its folder shortened to fit).
         val pills = listOf(firstPill).filter { it.turn.isVisible }
         val marked = m?.let { marks[it.path] } != null
         val places = ArrayList<Pair<FolderPill, RectF>>()
         val narrow = length / 2 - button / 2 + rim - 2 * edge
         val between = if (turned == 0) length - 2 * edge - 2 * t - 2 * gap else narrow
-        for ((p, s) in sameWidth((if (marked) emptyList() else pills).map { it to it.fit(min(narrow, between)) })) {
+        val fitted = (if (marked) emptyList() else pills).map { it to it.fit(if (pillSide == 0) min(narrow, between) else t) }
+        val sized = if (pillSide == 0) sameWidth(fitted) else fitted.map { (p, s) ->
+            if (p.view.minimumWidth != t.roundToInt()) p.view.minimumWidth = t.roundToInt()
+            p to PointF(max(s.x, t), s.y)
+        }
+        for ((p, s) in sized) {
             places += p to when {
                 pillSide != 0 -> (pillStart + (pillTall - s.y) / 2).let { a0 -> seen(a0, a0 + s.y, 0f, s.x) }
                 else -> seen(length / 2 - s.x / 2, length / 2 + s.x / 2, mid - s.y / 2, mid + s.y / 2)
@@ -1985,7 +1991,7 @@ class MainActivity : AppCompatActivity(), Turns {
             val dp = resources.displayMetrics.density
             // what the pill takes besides its texts: its padding, the icon and the gap after it
             val beside = view.paddingStart + view.paddingEnd + (text.layoutParams as ViewGroup.MarginLayoutParams).marginStart + icon.layoutParams.width
-            val most = room?.let { (it - beside).roundToInt().coerceIn((48 * dp).roundToInt(), (150 * dp).roundToInt()) } ?: (150 * dp).roundToInt()
+            val most = room?.let { (it - beside).roundToInt().coerceIn((24 * dp).roundToInt(), (150 * dp).roundToInt()) } ?: (150 * dp).roundToInt()
             for (t in listOf(root, name)) t.maxWidth = most
             // as wide as it is itself (see sameWidth)
             if (view.minimumWidth != 0) view.minimumWidth = 0
