@@ -16,6 +16,7 @@ An Android app for sorting photos and videos into albums. Browse a folder on the
 - Date and place above each photo, from its metadata, file name or file dates; set a missing date, rotate losslessly
 - Optional [Immich](https://immich.app) jobs: rescans, descriptions from folder names, albums
 - A home screen widget with memories from Immich
+- A tour of the app in pictures, in English, Spanish, German and French: on the first start, and any time from settings
 
 Needs Android 16 or newer and access to all files (to move photos between folders).
 

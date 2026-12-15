@@ -15,3 +15,8 @@
 -dontwarn javax.naming.**
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**
+
+# The tour's page calls the app's bridge by its methods' names (see TourActivity.Bridge)
+-keepclassmembers class io.github.floydheld.makememories.TourActivity$Bridge {
+    @android.webkit.JavascriptInterface <methods>;
+}

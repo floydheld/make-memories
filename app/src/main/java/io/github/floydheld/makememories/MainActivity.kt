@@ -606,6 +606,12 @@ class MainActivity : AppCompatActivity(), Turns {
         followRenames()
         syncMarks()
         forgetMissing()
+        // the tour on the first start, before anything is asked (see TourActivity)
+        if (!prefs.tourSeen) {
+            if (!tourOpened) startActivity(Intent(this, TourActivity::class.java).putExtra(TourActivity.EXTRA_FIRST, true))
+            tourOpened = true
+            return
+        }
         if (!Environment.isExternalStorageManager()) return askForFileAccess()
         if (!localNetworkAsked && !LocalNetwork.granted(this)) { localNetworkAsked = true; askLocalNetwork.launch(LocalNetwork.PERMISSION) }
         val again = resumeSource?.takeIf { root == null && it in prefs.sources }
@@ -617,6 +623,9 @@ class MainActivity : AppCompatActivity(), Turns {
             editDone(e)
         }
     }
+
+    // the tour was opened by itself (see onResume), once
+    private var tourOpened = false
 
     // A file handed to another app for editing (see edit): its modified time and size then, the photos and videos in its folder then, for
     // a file on a share the copy the app got, and when it was handed over (in seconds, as the media store counts)

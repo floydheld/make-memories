@@ -1,0 +1,124 @@
+/* The tour's frame: the language page, the contents, and the steps with their picture, words and buttons. The colors are the theme's (set by
+   tour.js from the app); these are Moss, for a look at the page without the app. */
+:root {
+  --accent: #9CC08A; --on-accent: #13200F; --secondary: #9CC08A; --surface: #121713; --on: #E4EAE2; --muted: #93A194;
+  --outline: #2A332B; --raised: #1C231D; --highlight: #9CC08A; --trash: #E39AA8; --moved: #81C784;
+  /* the system's font scale, for the words (not the pictures) */
+  --fs: 1;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--surface); color: var(--on); overflow: hidden; }
+body { font-family: Roboto, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+svg.i { width: 24px; height: 24px; flex: none; display: block; }
+.ui { display: inline-block; padding: 0 .45em; border-radius: .5em; background: var(--raised); border: 1px solid var(--outline); color: var(--on);
+  font-weight: 500; font-size: .92em; line-height: 1.5; white-space: nowrap; }
+b, strong { color: var(--on); font-weight: 600; }
+
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; animation: viewIn .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes viewIn { from { opacity: 0; transform: translateY(18px); } }
+
+/* ---- the language page ---- */
+.langs { justify-content: flex-end; padding: 24px 20px 20px; gap: 10px; }
+.langs .logo { width: 132px; height: 132px; border-radius: 30px; background: center / cover; box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+  margin: 0 0 8px 2px; animation: logoIn .9s cubic-bezier(.2, .9, .2, 1.2) both; }
+@keyframes logoIn { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
+.langs h1 { font-size: calc(34px * var(--fs)); font-weight: 400; margin: 0 4px; letter-spacing: -.3px; }
+.langs .hello { height: calc(28px * var(--fs)); margin: 0 4px 14px; color: var(--muted); font-size: calc(18px * var(--fs)); position: relative; }
+.langs .hello span { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .6s, transform .6s; transform: translateY(8px); white-space: nowrap; }
+.langs .hello span.on { opacity: 1; transform: none; }
+.lang { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 18px; background: var(--raised); border: 1px solid var(--outline);
+  text-align: left; animation: rowIn .5s both; transition: transform .15s, background .2s; }
+.lang:active { transform: scale(.98); }
+.lang.sys { border-color: var(--accent); }
+.lang .code { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--accent);
+  font-weight: 700; font-size: 15px; letter-spacing: .5px; flex: none; }
+.lang .name { font-size: calc(19px * var(--fs)); font-weight: 500; }
+.lang .sub { font-size: calc(13.5px * var(--fs)); color: var(--muted); margin-top: 2px; }
+.lang .go { margin-left: auto; color: var(--muted); }
+@keyframes rowIn { from { opacity: 0; transform: translateY(16px); } }
+
+/* ---- the contents ---- */
+.contents { padding: 0; }
+.contents .scroll { flex: 1; overflow-y: auto; padding: 20px 16px 8px; display: flex; flex-direction: column; }
+.contents .spacer { flex: 1; }
+.contents .head { display: flex; align-items: center; gap: 14px; margin: 0 4px 6px; }
+.contents .head .logo { width: 56px; height: 56px; border-radius: 14px; background: center / cover; flex: none; }
+.contents h1 { font-size: calc(28px * var(--fs)); font-weight: 400; margin: 0; flex: 1; }
+.contents .intro { color: var(--muted); font-size: calc(15px * var(--fs)); margin: 4px 4px 14px; line-height: 1.4; }
+.chapter { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-top: 8px; border-radius: 16px; background: var(--raised);
+  border: 1px solid var(--outline); text-align: left; animation: rowIn .45s both; transition: transform .15s; width: 100%; }
+.chapter:active { transform: scale(.98); }
+.chapter .disc { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.chapter .disc .n { position: absolute; right: -3px; bottom: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--surface);
+  border: 1px solid var(--outline); font-size: 11px; font-weight: 700; display: grid; place-items: center; color: var(--muted); padding: 0 4px; }
+.chapter.seen .disc .n { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chapter .t { font-size: calc(17px * var(--fs)); font-weight: 500; }
+.chapter .s { font-size: calc(13.5px * var(--fs)); color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.chapter .go { margin-left: auto; color: var(--muted); }
+
+/* ---- the top: the chapter, the language, closing; the progress over all chapters ---- */
+.top { display: flex; align-items: center; gap: 8px; padding: 6px 10px 0 16px; min-height: 48px; }
+.top .where { display: flex; align-items: center; gap: 8px; color: var(--secondary); font-weight: 500; font-size: calc(14px * var(--fs)); flex: 1; min-width: 0; }
+.top .where svg { width: 20px; height: 20px; }
+.top .where span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip { height: 34px; min-width: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--outline); display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; font-weight: 600; font-size: 13px; color: var(--muted); letter-spacing: .4px; }
+.chip.round { padding: 0; width: 40px; height: 40px; border-radius: 50%; }
+.chip svg { width: 20px; height: 20px; }
+.bars { display: flex; gap: 4px; padding: 8px 16px 0; }
+.bars i { flex: 1; height: 3px; border-radius: 2px; background: var(--outline); overflow: hidden; position: relative; }
+.bars i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0));
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+
+/* ---- a step: its picture, filling what the words leave, and the words ---- */
+.deck { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; }
+.step { position: absolute; inset: 0; display: flex; flex-direction: column; will-change: transform; }
+.step.enter-r { animation: inR .5s cubic-bezier(.2, .8, .2, 1); }
+.step.enter-l { animation: inL .5s cubic-bezier(.2, .8, .2, 1); }
+.step.leave-r { animation: outR .4s cubic-bezier(.4, 0, .6, 1) forwards; pointer-events: none; }
+.step.leave-l { animation: outL .4s cubic-bezier(.4, 0, .6, 1) forwards; pointer-events: none; }
+@keyframes inR { from { transform: translateX(60%); opacity: 0; } }
+@keyframes inL { from { transform: translateX(-60%); opacity: 0; } }
+@keyframes outR { to { transform: translateX(-40%); opacity: 0; } }
+@keyframes outL { to { transform: translateX(40%); opacity: 0; } }
+.ill { flex: 1; min-height: 0; position: relative; margin: 6px 8px 0; }
+.words { padding: 8px 24px 4px; }
+.words .kicker { color: var(--secondary); font-size: calc(12.5px * var(--fs)); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+.words h2 { font-size: calc(25px * var(--fs)); font-weight: 500; margin: 4px 0 6px; letter-spacing: -.2px; line-height: 1.2; }
+.words p { font-size: calc(16px * var(--fs)); color: var(--muted); margin: 0; line-height: 1.45; }
+.words .tip { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 14px; font-size: calc(14px * var(--fs));
+  line-height: 1.4; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--on); }
+.words .tip svg { width: 18px; height: 18px; color: var(--accent); margin-top: 1px; }
+.words > * { animation: rowIn .5s both; }
+.words > :nth-child(2) { animation-delay: .06s; }
+.words > :nth-child(3) { animation-delay: .12s; }
+.words > :nth-child(4) { animation-delay: .18s; }
+
+/* ---- the bottom, where the thumb is: back, the steps of the chapter, on ---- */
+.bottom { display: flex; align-items: center; gap: 8px; padding: 12px 16px 20px; }
+.btn { height: 48px; padding: 0 20px; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: 500; font-size: calc(15.5px * var(--fs)); transition: transform .15s, opacity .2s, background .2s; white-space: nowrap; }
+.btn:active { transform: scale(.96); }
+.btn.fill { background: var(--accent); color: var(--on-accent); }
+.btn.line { border: 1px solid var(--outline); color: var(--accent); }
+.btn.text { color: var(--accent); padding: 0 14px; }
+.btn.wide { flex: 1; }
+.btn svg { width: 20px; height: 20px; }
+.btn[disabled] { opacity: 0; pointer-events: none; }
+.dots { flex: 1; display: flex; justify-content: center; gap: 6px; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--outline); transition: width .3s, background .3s; }
+.dots i.on { width: 18px; background: var(--accent); }
+.dots i.done { background: color-mix(in srgb, var(--accent) 45%, var(--outline)); }
+
+/* the next chapter, between two: big */
+.next-chapter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+.next-chapter .disc { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); animation: pop .7s cubic-bezier(.2, .9, .2, 1.3) both; }
+.next-chapter .disc svg { width: 52px; height: 52px; }
+.next-chapter .num { color: var(--secondary); font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; font-size: calc(13px * var(--fs)); animation: rowIn .5s .15s both; }
+.next-chapter h2 { margin: 0; font-size: calc(32px * var(--fs)); font-weight: 400; animation: rowIn .5s .22s both; }
+.next-chapter p { margin: 0; color: var(--muted); font-size: calc(16px * var(--fs)); max-width: 300px; line-height: 1.45; animation: rowIn .5s .3s both; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }

@@ -219,6 +219,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("showLip", true)
         set(v) = sp.edit { putBoolean("showLip", v) }
 
+    // whether the tour was shown (see TourActivity), and the language it was read in last ("en", "es", "de", "fr"; null: not chosen yet).
+    // This phone's own: not in a backup file, and kept when one is imported (see TOUR_KEYS).
+    var tourSeen: Boolean
+        get() = sp.getBoolean("tourSeen", false)
+        set(v) = sp.edit { putBoolean("tourSeen", v) }
+
+    var tourLanguage: String?
+        get() = sp.getString("tourLanguage", null)
+        set(v) = sp.edit { putString("tourLanguage", v) }
+
     // The SMB passwords and the Immich API keys in plain text, for a backup file, which seals them with a password of its own (see Secret.seal)
     fun secrets(): String = JSONObject()
         .put("servers", JSONArray(servers.mapNotNull { s -> Secret.decrypt(s.password)?.let { JSONObject().put("host", s.host).put("share", s.share).put("password", it) } }))
@@ -244,7 +254,7 @@ class Prefs(context: Context) {
             val v = all[k]
             when {
                 // the counts are only kept for the start screen, and are found again
-                k == "immichKey" || k == "immichKeys" || k == "immichUploads" || k == "immichAlbumsLast" || k == "syncLast" || k == "counts" || k == "yearCounts" -> {}
+                k == "immichKey" || k == "immichKeys" || k == "immichUploads" || k == "immichAlbumsLast" || k == "syncLast" || k == "counts" || k == "yearCounts" || k in TOUR_KEYS -> {}
                 k == "servers" -> o.put(k, JSONArray(servers.map { JSONObject().put("host", it.host).put("share", it.share).put("user", it.user) }))
                 v is Boolean || v is Int -> o.put(k, v)
                 // lists and maps are stored as JSON text; in the file they are plain JSON, readable and editable
@@ -258,12 +268,14 @@ class Prefs(context: Context) {
     fun import(json: String) {
         val o = JSONObject(json)
         require(o.optString("app") == "make memories") { "this is not a make memories settings file" }
+        val tour = sp.all.filterKeys { it in TOUR_KEYS }
         sp.edit {
-            // replaces: what isn't in the file goes
+            // replaces: what isn't in the file goes, but for what is this phone's own
             clear()
+            for ((k, v) in tour) if (v is Boolean) putBoolean(k, v) else if (v is String) putString(k, v)
             for (k in o.keys()) when (k) {
                 // the sealed passwords and keys are restored on their own (see restoreSecrets)
-                "app", "version", "secrets" -> {}
+                "app", "version", "secrets", in TOUR_KEYS -> {}
                 "servers" -> putString(k, JSONArray(o.getJSONArray(k).let { a -> List(a.length()) { a.getJSONObject(it).put("password", "") } }).toString())
                 else -> when (val v = o.get(k)) {
                     is Boolean -> putBoolean(k, v)
@@ -291,6 +303,8 @@ class Prefs(context: Context) {
     companion object {
         // see updateMarks
         private val MARKS = Any()
+        // see tourSeen
+        private val TOUR_KEYS = setOf("tourSeen", "tourLanguage")
         // see parsed
         private val read = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Any>>()
     }

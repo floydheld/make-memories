@@ -291,7 +291,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    // The main page, what is used most on top: the sync with Immich, the folders, browsing, the place line, the look, then the backup. Storage
+    // The main page, what is used most on top: the sync with Immich, the folders, browsing, the place line, the look, then the backup and the tour. Storage
     // access only when it is missing, first.
     private fun buildMain() {
         text("Settings", com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
@@ -353,6 +353,9 @@ class SettingsActivity : AppCompatActivity() {
                 setOnClickListener { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
             })
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
+
+        section("Help")
+        card("Tour", "The app explained in pictures, chapter by chapter · English, Español, Deutsch, Français") { TourActivity.open(this) }
     }
 
     // The sync's button, and what it is doing; when it isn't running, how the last one went, step by step, or what it will do
