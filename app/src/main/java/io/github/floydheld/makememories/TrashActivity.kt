@@ -58,12 +58,14 @@ class TrashActivity : AppCompatActivity() {
             setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
             addView(LinearLayout(this@TrashActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((20 * dp).toInt(), (16 * dp).toInt(), (20 * dp).toInt(), (8 * dp).toInt())
+                // as the settings' pages have their names (see SettingsActivity.title)
+                setPadding((20 * dp).toInt(), (28 * dp).toInt(), (20 * dp).toInt(), (12 * dp).toInt())
                 addView(TextView(this@TrashActivity).apply {
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
-                    text = "Deleted"
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineLarge)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                    text = "Trash"
                 })
-                addView(summary)
+                addView(summary, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
             })
             addView(RecyclerView(this@TrashActivity).apply {
                 layoutManager = LinearLayoutManager(this@TrashActivity)

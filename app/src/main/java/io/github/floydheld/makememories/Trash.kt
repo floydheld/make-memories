@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 // top of its storage (internal or SD card), on a share at the top of the share. In it a folder for each time marks were applied, named for
 // when (see run), with the files below it as they were placed below the top before ("DCIM/Camera/IMG_1.jpg"), which tells where they go
 // back to (see restore). It is hidden (a dot in front), from the app and from galleries. After DAYS days they are deleted for good, the next
-// time the app puts something into that trash or shows it (see clean).
+// time marks are applied, whatever they do, or the trash is shown (see clean).
 object Trash {
     const val DAYS = 30L
     private const val NAME = ".makememories-trash"

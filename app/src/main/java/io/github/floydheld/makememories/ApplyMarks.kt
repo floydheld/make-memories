@@ -117,8 +117,9 @@ class ApplyMarks(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     }
                 }
             }
-            // what is in the trashes used longer than Trash.DAYS goes for good now
-            withContext(Dispatchers.IO) { moved.filter { it.second == null }.map { Trash.root(it.first) }.distinct().forEach { runCatching { Trash.clean(it) } } }
+            // what is in any trash longer than Trash.DAYS goes for good now, whatever was applied: the phone's and the shares' (one that can't be
+            // reached is left for next time)
+            withContext(Dispatchers.IO) { Trash.roots(context).forEach { runCatching { Trash.clean(it) } } }
         } finally {
             now = null
             Storage.tellMediaStore(context, moved.flatMap { listOfNotNull(it.first, it.second) })

@@ -328,7 +328,7 @@ const SCENES = {
   }),
   // the trash in the settings: one put back
   trash: () => ({
-    html: phone(`<div class="tv"><div class="h">Deleted</div><div class="sum">3 kept for 30 days after they were deleted, then deleted for good. Each goes back to where it was.</div>
+    html: phone(`<div class="tv"><div class="h">Trash</div><div class="sum">3 kept for 30 days after they were deleted, then deleted for good. Each goes back to where it was.</div>
       ${[['pocket', '20240612_113102.jpg', 'Phone/DCIM/Camera', '2026.12.13 20:15'], ['city', '20241231_235912.jpg', 'Phone/DCIM/Camera', '2026.12.13 20:15'], ['snow', '20250201_111502.jpg', 'Phone/Pictures/Holiday', '2026.12.02 09:41']]
         .map(([p, n, w, d], k) => `<div class="tr r${k}">${pic(p)}<span>${n}<small>${w}<br>deleted ${d}</small></span><i>${I('replay')}</i></div>`).join('')}
       <div class="bb"><span>Back</span><span>Empty</span></div><div class="toast">20241231_235912.jpg is back in Phone/DCIM/Camera</div></div>` + finger()),
