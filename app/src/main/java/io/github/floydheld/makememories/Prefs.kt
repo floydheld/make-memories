@@ -72,8 +72,8 @@ class Prefs(context: Context) {
         get() = parsed("destinations", sp.getString("destinations", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> o.getString("name") to o.getString("path") } } } }
         set(v) = sp.edit { putString("destinations", JSONArray(v.map { JSONObject().put("name", it.first).put("path", it.second) }).toString()) }
 
-    // destination folders photos were last moved to and when (ms), most recent first; the move window shows those without a date of their own,
-    // used within recentDays (and as many of them as fit on the screen). Every folder used, each once: the gallery's button for the last one
+    // destination folders photos were last moved to and when (ms), most recent first; the move window shows those without a date of their own
+    // (as many of them as fit on the screen). Every folder used, each once: the gallery's button for the last one
     // lists all the others. Read once for as long as it stays as it is, as the gallery asks for it on every photo.
     var history: List<Pair<String, Long>>
         // the first versions kept only the folders: those count as used now
@@ -85,11 +85,6 @@ class Prefs(context: Context) {
             remove("history")
             putString("recent", JSONArray(v.distinctBy { it.first }.map { JSONArray().put(it.first).put(it.second) }).toString())
         }
-
-    // how many days a folder stays among the recent ones in the move window
-    var recentDays: Int
-        get() = sp.getInt("recentDays", 7)
-        set(v) = sp.edit { putInt("recentDays", v) }
 
     var lastRoot: String?
         get() = sp.getString("lastRoot", null)
@@ -162,7 +157,7 @@ class Prefs(context: Context) {
     var shortcuts: List<Pair<String, String>>
         // the first version kept only the names: those go into the first destination
         get() = if (sp.contains("shortcuts")) parsed("shortcuts", sp.getString("shortcuts", "[]")!!) { raw -> JSONArray(raw).let { a -> List(a.length()) { i -> a.optJSONObject(i)?.let { o -> o.getString("name") to o.getString("destination") } ?: (a.getString(i) to destinations.firstOrNull()?.second.orEmpty()) } } }
-            else destinations.firstOrNull()?.let { (_, path) -> listOf("<year> misto" to path, "<year> kids" to path) }.orEmpty()
+            else emptyList()
         set(v) = sp.edit { putString("shortcuts", JSONArray(v.map { JSONObject().put("name", it.first).put("destination", it.second) }).toString()) }
 
     // photos per second while a side is held in the gallery
@@ -199,8 +194,16 @@ class Prefs(context: Context) {
             Places.levels = v
         }
 
-    // the app icon could be chosen once; that setting is dropped, as it would come along in exported settings
-    fun dropAppIcon() = sp.edit { remove("appIcon") }
+    // Settings that are gone, dropped, as they would come along in exported settings: the app icon that could be chosen once, the accent color
+    // from the photo, how long folders without a date stayed among the recent ones (they stay for good now). The shortcuts were "<year> misto"
+    // and "<year> kids" in the first destination as long as none were set: those who had a destination then keep them, now that there are
+    // none unless set.
+    fun dropRetired() = sp.edit {
+        remove("appIcon")
+        remove("photoAccent")
+        remove("recentDays")
+        if (!sp.contains("shortcuts")) destinations.firstOrNull()?.let { (_, path) -> putString("shortcuts", JSONArray(listOf("<year> misto", "<year> kids").map { JSONObject().put("name", it).put("destination", path) }).toString()) }
+    }
 
     // what the screen turns with (see MainActivity.applyTurn): "phone", as the phone is held; "left" or "right", as the phone is held lying on
     // that cheek
@@ -208,11 +211,6 @@ class Prefs(context: Context) {
         // "photo", turning only for a landscape photo, is gone
         get() = sp.getString("turnWith", "phone")!!.let { if (it == "photo") "phone" else it }
         set(v) = sp.edit { putString("turnWith", v) }
-
-    // tint the accent with a color from the current photo
-    var photoAccent: Boolean
-        get() = sp.getBoolean("photoAccent", false)
-        set(v) = sp.edit { putBoolean("photoAccent", v) }
 
     // the line along the middle of the photo's top edge, telling which side is up (see MainActivity.placeLip)
     var showLip: Boolean
@@ -249,7 +247,7 @@ class Prefs(context: Context) {
         if (sealed != null) o.put("secrets", sealed)
         // in the order of the settings screen, then the rest
         val all = sp.all
-        val order = listOf("servers", "sources", "destinations", "shortcuts", "browseSpeed", "videoSpeed", "relatedFiles", "recentDays", AppTheme.KEY, "photoAccent", "showLip", "immichUrl", "syncRescan", "syncDescribe", "immichAlbums", "syncRecent", "cameraAliases", "unknownCameras", "lastRoot", "recent", "marks")
+        val order = listOf("servers", "sources", "destinations", "shortcuts", "browseSpeed", "videoSpeed", "relatedFiles", AppTheme.KEY, "showLip", "immichUrl", "syncRescan", "syncDescribe", "immichAlbums", "syncRecent", "cameraAliases", "unknownCameras", "lastRoot", "recent", "marks")
         for (k in order.filter { it in all } + (all.keys - order.toSet())) {
             val v = all[k]
             when {

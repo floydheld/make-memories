@@ -238,7 +238,7 @@ class MoveActivity : AppCompatActivity(), Turns {
         putExtra(EXTRA_MARKED, marked)
     })
 
-    private val accent by lazy { intent.getIntExtra(EXTRA_ACCENT, TypedValue().also { theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, it, true) }.data) }
+    private val accent by lazy { TypedValue().also { theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, it, true) }.data }
 
     // The photo info as in the gallery (see PhotoHeader); a tap on it opens the info popup, one on the "no date set" warning sets the date
     private fun header(view: View) = PhotoHeader(view).also {
@@ -286,7 +286,7 @@ class MoveActivity : AppCompatActivity(), Turns {
 
     // Below the shortcuts the folders matching the photo's date (see matching), then the recent ones, oldest first, so the one used last is last,
     // right above the buttons. Recent are only those that never show among the matching ones (no date of their own: "Scans", "2024.05.01 Rome/
-    // day 2", "12 Kids"), used within the last days set in settings (see Prefs.recentDays). The matching ones show at once as last seen (see
+    // day 2", "12 Kids"), however long ago they were used. The matching ones show at once as last seen (see
     // Seen), with the folders marked photos go to that aren't made yet; a year folder never read before is read first, in the background,
     // without blocking the screen (on a slow or unreachable share this can take long), and each is read again once while the app runs, for
     // what changed elsewhere.
@@ -296,8 +296,7 @@ class MoveActivity : AppCompatActivity(), Turns {
         coroutineContext.job.invokeOnCompletion { runOnUiThread { loading.forEach { it.isVisible = false } } }
         val from = photoDate.minusDays(30)
         val to = photoDate.plusDays(7)
-        val since = System.currentTimeMillis() - prefs.recentDays * 86_400_000L
-        val used = prefs.history.filter { (f, at) -> at >= since && !canMatch(f) }.map { it.first }
+        val used = prefs.history.filter { (f, _) -> !canMatch(f) }.map { it.first }
         showShortcuts()
         showChips(R.id.recent, R.id.recentLabel, (used - shortcutFolders).reversed())
         // only the year folders of those dates are read, in full, as their folders' dates may be written in any way
@@ -606,7 +605,6 @@ class MoveActivity : AppCompatActivity(), Turns {
         const val EXTRA_RENAMED = "renamed"
         const val EXTRA_CHANGED = "changed"
         const val EXTRA_HAS_TAKEN = "hasTaken"
-        const val EXTRA_ACCENT = "accent"
         const val EXTRA_LAT = "lat"
         const val EXTRA_LON = "lon"
         const val EXTRA_TURN = "turn"

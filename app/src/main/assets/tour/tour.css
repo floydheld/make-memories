@@ -122,3 +122,11 @@ b, strong { color: var(--on); font-weight: 600; }
 .next-chapter h2 { margin: 0; font-size: calc(32px * var(--fs)); font-weight: 400; animation: rowIn .5s .22s both; }
 .next-chapter p { margin: 0; color: var(--muted); font-size: calc(16px * var(--fs)); max-width: 300px; line-height: 1.45; animation: rowIn .5s .3s both; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+
+/* the reader's turn, at the end of a chapter: its settings */
+.next-chapter.turn .btn { margin-top: 10px; animation: rowIn .5s .38s both; }
+.next-chapter.turn .need { color: var(--trash); font-size: calc(14px * var(--fs)); }
+.next-chapter.turn .need.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.btn.fill.next.blocked { background: var(--outline); color: var(--muted); }
+.btn.fill.next.skip { background: none; border: 1px solid var(--outline); color: var(--accent); }

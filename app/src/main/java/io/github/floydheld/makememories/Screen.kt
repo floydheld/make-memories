@@ -22,6 +22,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 // 10 dp: the camera's hole takes only a little of that strip, so the screen uses most of it
 fun WindowInsetsCompat.edges(): Insets = getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).let { Insets.of(it.left, getInsets(WindowInsetsCompat.Type.systemBars()).top + (10 * Resources.getSystem().displayMetrics.density).toInt(), it.right, it.bottom) }
 
+// The room kept free at the top of the gallery and its marks window for the tour's card while one of its chapters is tried out there (see
+// MainActivity.showTryCard): what they show moves down below it, rather than under it. 0 otherwise.
+object TryRoom {
+    var top = 0
+}
+
 fun Window.hideStatusBarAndAwake() {
     addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     attributes = attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }

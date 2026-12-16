@@ -39,11 +39,13 @@ import com.google.android.material.slider.Slider
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
+    // what the page is built into (see build), and while a panel is built, the panel (see panel)
+    private lateinit var root: LinearLayout
     private lateinit var list: LinearLayout
     private lateinit var scroll: ScrollView
     // where the list was scrolled to before the activity was recreated, e.g. for a new theme; put back after the first build
     private var restoreScroll = 0
-    // the sync with Immich on top of the main page (see syncPanel), kept across builds as it shows what is going on
+    // the sync with Immich on top of the Immich page (see syncPanel), kept across builds as it shows what is going on
     private val syncButton by lazy { MaterialButton(this).apply { setOnClickListener { if (syncing) ImmichSync.stop(this@SettingsActivity) else askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) } } }
     private val syncStatus by lazy { TextView(this).apply { setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium) } }
     private val syncProgress by lazy { LinearProgressIndicator(this).apply { isVisible = false } }
@@ -133,18 +135,19 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         restoreScroll = savedInstanceState?.getInt(KEY_SCROLL) ?: 0
-        list = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((20 * dp).toInt(), (16 * dp).toInt(), (20 * dp).toInt(), (32 * dp).toInt())
         }
+        list = root
         // the settings scroll; below them, always in view, the way back
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
-            scroll = ScrollView(this@SettingsActivity).apply { addView(list) }
+            scroll = ScrollView(this@SettingsActivity).apply { addView(root) }
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(MaterialButton(this@SettingsActivity).apply {
-                text = "Back"
+                text = if (chapter != null) "Continue the tour" else "Back"
                 setOnClickListener { finish() }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins((20 * dp).toInt(), (4 * dp).toInt(), (20 * dp).toInt(), (12 * dp).toInt()) })
         }
@@ -155,7 +158,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         setContentView(screen)
         window.hideStatusBarAndAwake()
-        if (page == null) WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData(ImmichSync.WORK_NAME).observe(this) { infos -> showSync(infos.lastOrNull()) }
+        if (page == PAGE_IMMICH) WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData(ImmichSync.WORK_NAME).observe(this) { infos -> showSync(infos.lastOrNull()) }
     }
 
     override fun onResume() {
@@ -173,12 +176,21 @@ class SettingsActivity : AppCompatActivity() {
         outState.putInt(KEY_SCROLL, scroll.scrollY)
     }
 
-    // the page shown: the settings, or the SMB shares, the folders or the place line in a window of their own (see PAGE_SMB, PAGE_FOLDERS, PAGE_PLACE)
-    private val page by lazy { intent.getStringExtra(EXTRA_PAGE) }
+    // The page shown: the main page with a card for each part, or one part (PAGE_*). Opened by the tour at the end of one of its chapters (see
+    // TourActivity.Bridge.settings), the page of that chapter, and the way back is the way on with the tour.
+    private val chapter by lazy { intent.getStringExtra(EXTRA_CHAPTER)?.takeIf { it in CHAPTERS } }
+    private val page by lazy { intent.getStringExtra(EXTRA_PAGE) ?: chapter }
 
     private fun build() {
-        list.removeAllViews()
+        list = root
+        root.removeAllViews()
         when (page) {
+            PAGE_SETUP -> buildSetup()
+            PAGE_SORT -> buildSort()
+            PAGE_IMMICH -> buildImmich()
+            PAGE_YOURS -> buildYours()
+            PAGE_ADVANCED -> buildAdvanced()
+            PAGE_SHORTCUTS -> buildShortcuts()
             PAGE_SMB -> buildShares()
             PAGE_FOLDERS -> buildFolders()
             PAGE_PLACE -> buildPlace()
@@ -187,21 +199,21 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun buildPlace() {
-        text("Place line", com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
+        title("Place line")
         hint("What the line under the date says about where a photo was taken, from the least precise to the most; also the name proposed for a new folder. Next to each, what it is at Neuschwanstein Castle, or at a random photo of yours.")
         placeLevels()
     }
 
     private fun buildShares() {
-        text("SMB shares", com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
-        hint("Network shares that source and destination folders can be on. Passwords are stored encrypted.")
+        title("SMB shares")
+        hint("Network shares that source and destination folders can be on: add a share before picking folders on it. Passwords are stored encrypted.")
         // after importing settings, passwords have to be entered again
         for (s in prefs.servers) row("${s.user} @ ${s.host}/${s.share}" + if (Secret.decrypt(s.password) == null) "\n· password needed, tap Edit" else "", "Edit" to { editServer(s, null) }, "Remove" to { prefs.servers = prefs.servers - s })
         button("Add SMB share") { editServer(null, null) }
     }
 
     private fun buildFolders() {
-        text("Folders", com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
+        title("Folders")
         section("Source folders")
         hint("Photos are shown from these folders and all their subfolders.")
         byPlace(prefs.sources, { it }) { s, rest -> row(rest, "Edit" to {
@@ -233,8 +245,12 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        section("Shortcuts")
-        hint("Folders offered first in the move window, each in its destination's year folder. <year> stands for the year chosen there.")
+    }
+
+    // The shortcuts (see Prefs.shortcuts), under their destination
+    private fun buildShortcuts() {
+        title("Shortcuts")
+        hint("Folders offered first in the move window, each in its destination's year folder, like \"<year> Mixed\": <year> stands for the photo's year. Without any, the move window shows none.")
         // under their destination, in the order the destinations show above; those of a destination no longer there last, under its folder
         val destinations = prefs.destinations.sortedWith(compareBy({ Storage.isSmb(it.second) }, { displayPath(it.second).substringBefore('/').lowercase() }))
         for ((dest, shortcuts) in prefs.shortcuts.groupBy { it.second }.entries.sortedBy { e -> destinations.indexOfFirst { it.second == e.key }.let { if (it < 0) Int.MAX_VALUE else it } }) {
@@ -291,72 +307,109 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    // The main page, what is used most on top: the sync with Immich, the folders, browsing, the place line, the look, then the backup and the tour. Storage
-    // access only when it is missing, first.
+    // The main page: a card for each part, as the tour has its chapters (see TourActivity), in their order; then the advanced settings and the
+    // help. That access to all files is missing, first.
     private fun buildMain() {
-        text("Settings", com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
+        title("Settings")
+        if (!Environment.isExternalStorageManager()) warning("Access to all files is missing: the app can't show, move or delete photos without it.", "Allow access") { allowAccess() }
+        val sources = prefs.sources.size
+        val destinations = prefs.destinations.size
+        val servers = prefs.servers.size
+        navCard(R.drawable.ic_folder, "Setup", if (sources + destinations + servers == 0) "Nothing yet: where your photos are, and where they go"
+            else listOfNotNull(servers.takeIf { it > 0 }?.let { "$it ${if (it == 1) "share" else "shares"}" }, "$sources source ${if (sources == 1) "folder" else "folders"}",
+                "$destinations ${if (destinations == 1) "destination" else "destinations"}").joinToString(" · ")) { open(PAGE_SETUP) }
+        navCard(R.drawable.ic_thumb_up, "Sorting and applying", "Deleted photos and videos, kept ${Trash.DAYS} days to put them back") { open(PAGE_SORT) }
+        val keys = prefs.immichKeys.size
+        navCard(R.drawable.ic_immich, "Immich", if (keys == 0) "Not connected" else "Connected · $keys API ${if (keys == 1) "key" else "keys"} · sync", tint = false) { open(PAGE_IMMICH) }
+        val current = AppTheme.entries.firstOrNull { it.name == prefs.theme } ?: AppTheme.Moss
+        navCard(R.drawable.ic_face, "Make it yours", "Theme: ${current.label}", end = patches(current)) { open(PAGE_YOURS) }
+        space(12)
+        navCard(R.drawable.ic_tune, "Advanced", "Speeds, shortcuts, the place line, backup and more") { open(PAGE_ADVANCED) }
+        navCard(R.drawable.ic_info, "Help", "The tour: the app explained in pictures · English, Español, Deutsch, Français") { TourActivity.open(this) }
+    }
 
-        if (!Environment.isExternalStorageManager()) {
-            section("Storage access")
-            hint("Access to all files is needed to show, move and delete photos.")
-            button("Allow access") { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) }
-        }
+    // A part's page: its name, the way to its chapter of the tour (not when opened by the tour), and what it is about
+    private fun part(name: String, tour: String, about: String) {
+        title(name, tour.takeIf { chapter == null })
+        hint(about)
+        space(4)
+    }
 
-        section("Immich")
+    private fun buildSetup() {
+        part("Setup", "setup", "Where your photos are, and where they go. On a NAS or computer? Add its share first, then pick its folders." +
+            if (chapter != null) " Access to all files, a source folder and a destination folder are needed before the tour goes on." else "")
+        if (!Environment.isExternalStorageManager()) warning("Access to all files is needed to show, move and delete photos.", "Allow access") { allowAccess() }
+        // the shares first, as folders on them can only be picked once they are added
+        val servers = prefs.servers.size
+        navCard(null, "SMB shares", if (servers == 0) "None yet. Only for photos on a NAS or computer." else "$servers ${if (servers == 1) "share" else "shares"}" + if (prefs.servers.any { Secret.decrypt(it.password) == null }) " · a password is needed" else "") { open(PAGE_SMB) }
+        navCard(null, "Source and destination folders", "${prefs.sources.size} source ${if (prefs.sources.size == 1) "folder" else "folders"} · ${prefs.destinations.size} ${if (prefs.destinations.size == 1) "destination" else "destinations"}") { open(PAGE_FOLDERS) }
+    }
+
+    private fun buildSort() {
+        part("Sorting and applying", "sort", "Marked photos are moved or deleted only when you apply the marks. What is deleted can be put back for a while.")
+        navCard(R.drawable.ic_trash, "Deleted", "Photos and videos deleted by applying marks, kept ${Trash.DAYS} days to put them back") { startActivity(Intent(this, TrashActivity::class.java)) }
+    }
+
+    private fun buildImmich() {
+        part("Immich", "immich", "Your own photo server: rescans, descriptions and albums from your folders, and the memories widget.")
         val keys = prefs.immichKeys
-        if (keys.isNotEmpty()) {
+        if (keys.isNotEmpty()) panel {
             (syncPanel.parent as? android.view.ViewGroup)?.removeView(syncPanel)
             list.addView(syncPanel)
             showSync(syncInfo)
         }
         val unknown = (prefs.unknownCameras - prefs.cameraAliases.keys).size
-        card("Connection and sync", if (keys.isEmpty()) "Not connected. Connect to sync with Immich (rescans, descriptions, albums) and for the memories widget."
+        navCard(null, "Connection and sync", if (keys.isEmpty()) "Not connected. Connect to sync with Immich (rescans, descriptions, albums) and for the memories widget."
             else listOf("${keys.size} API ${if (keys.size == 1) "key" else "keys"}", "${prefs.cameraAliases.size} camera aliases").joinToString(" · ") +
                 (if (unknown > 0) " · $unknown ${if (unknown == 1) "camera has" else "cameras have"} no alias" else "") +
                 prefs.immichUploads.size.let { if (it > 0) " · $it uploaded for searches" else "" }) { startActivity(Intent(this, ImmichActivity::class.java)) }
-
-        // the shares and the folders each in a window of their own
-        section("Folders")
-        val servers = prefs.servers.size
-        pageCard(PAGE_FOLDERS, "Source and destination folders", "${prefs.sources.size} source ${if (prefs.sources.size == 1) "folder" else "folders"}, ${prefs.destinations.size} ${if (prefs.destinations.size == 1) "destination" else "destinations"}, ${prefs.shortcuts.size} shortcuts")
-        card("Deleted", "Photos and videos deleted by applying marks, kept ${Trash.DAYS} days to put them back") { startActivity(Intent(this, TrashActivity::class.java)) }
-        pageCard(PAGE_SMB, "SMB shares", if (servers == 0) "None yet: folders on a NAS or computer" else "$servers ${if (servers == 1) "share" else "shares"}" + if (prefs.servers.any { Secret.decrypt(it.password) == null }) " · a password is needed" else "")
-
-        section("Browsing")
-        slider({ v -> "Holding a side goes through $v ${if (v == 1) "photo" else "photos"} per second" }, 1, 15, prefs.browseSpeed) { prefs.browseSpeed = it }
-        slider({ v -> "On a video it winds at ${v}× speed" }, 2, 30, prefs.videoSpeed) { prefs.videoSpeed = it }
-        slider({ v -> "Folders without a date stay among the recent ones in the move window for $v ${if (v == 1) "day" else "days"} after they were used" }, 1, 60, prefs.recentDays) { prefs.recentDays = it }
-        switch("Move, rename and delete files with the same name along", "RAW files and sidecars. Off saves reading the folder each time.", prefs.relatedFiles) { prefs.relatedFiles = it }
-        // the apps picked with "Always" for editing (holding the middle of a photo)
-        prefs.photoEditor?.let { row("Photos are edited with ${it.substringAfterLast('|')}", "Ask again" to { prefs.photoEditor = null }) }
-        prefs.videoEditor?.let { row("Videos are edited with ${it.substringAfterLast('|')}", "Ask again" to { prefs.videoEditor = null }) }
-
-        val levels = prefs.placeLevels
-        pageCard(PAGE_PLACE, "Place line", PLACE_LEVELS.filter { it.first in levels }.joinToString(" · ") { it.second }.ifEmpty { "Nothing: no place is shown" })
-
-        section("Look")
-        val current = AppTheme.entries.firstOrNull { it.name == prefs.theme } ?: AppTheme.Moss
-        card("Theme", current.label, patches(current)) { chooseTheme(current) }
-        switch("Accent color from the current photo", null, prefs.photoAccent) { prefs.photoAccent = it }
-        switch("Line at the photo's top edge", "Shows which side is up.", prefs.showLip) { prefs.showLip = it }
-
-        section("Backup")
-        hint("All settings to a file, or taken over from one, e.g. on a new phone. The SMB passwords and Immich API keys can go along, encrypted with a password for the file.")
-        list.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "Export"
-                setOnClickListener { export() }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (8 * dp).toInt() })
-            addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "Import"
-                setOnClickListener { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
-            })
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
-
-        section("Help")
-        card("Tour", "The app explained in pictures, chapter by chapter · English, Español, Deutsch, Français") { TourActivity.open(this) }
     }
+
+    private fun buildYours() {
+        part("Make it yours", "yours", "The app's colors.")
+        val current = AppTheme.entries.firstOrNull { it.name == prefs.theme } ?: AppTheme.Moss
+        navCard(null, "Theme", current.label, end = patches(current), chevron = false) { chooseTheme(current) }
+    }
+
+    // What most leave as it is, in groups
+    private fun buildAdvanced() {
+        title("Advanced")
+        hint("Settings most people leave as they are.")
+        section("Browsing")
+        panel {
+            slider("Holding a side of a photo", { v -> "$v ${if (v == 1) "photo" else "photos"} per second" }, 1, 15, prefs.browseSpeed) { prefs.browseSpeed = it }
+            slider("Holding a side of a video", { v -> "winds at ${v}×" }, 2, 30, prefs.videoSpeed) { prefs.videoSpeed = it }
+            // the apps picked with "Always" for editing (see MainActivity.edit)
+            for ((kind, app) in listOfNotNull(prefs.photoEditor?.let { "Photos" to it }, prefs.videoEditor?.let { "Videos" to it }))
+                row("$kind are edited with ${app.substringAfterLast('|')}", "Ask again" to { if (kind == "Photos") prefs.photoEditor = null else prefs.videoEditor = null })
+        }
+        section("Sorting")
+        val shortcuts = prefs.shortcuts.size
+        navCard(null, "Shortcuts", if (shortcuts == 0) "None: folders like \"<year> Mixed\" offered first in the move window" else "$shortcuts ${if (shortcuts == 1) "shortcut" else "shortcuts"}") { open(PAGE_SHORTCUTS) }
+        panel { switch("Move, rename and delete files with the same name along", "RAW files and sidecars. Off saves reading the folder each time.", prefs.relatedFiles) { prefs.relatedFiles = it } }
+        section("Look")
+        val levels = prefs.placeLevels
+        navCard(null, "Place line", PLACE_LEVELS.filter { it.first in levels }.joinToString(" · ") { it.second }.ifEmpty { "Nothing: no place is shown" }) { open(PAGE_PLACE) }
+        panel { switch("Line at the photo's top edge", "Shows which side is up.", prefs.showLip) { prefs.showLip = it } }
+        section("Backup")
+        panel {
+            hint("All settings to a file, or taken over from one, e.g. on a new phone. The SMB passwords and Immich API keys can go along, encrypted with a password for the file.")
+            list.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    text = "Export"
+                    setOnClickListener { export() }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (8 * dp).toInt() })
+                addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    text = "Import"
+                    setOnClickListener { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    private fun open(page: String) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page))
+    private fun allowAccess() = startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
 
     // The sync's button, and what it is doing; when it isn't running, how the last one went, step by step, or what it will do
     private fun showSync(w: WorkInfo?) {
@@ -384,21 +437,30 @@ class SettingsActivity : AppCompatActivity() {
         if (was && !syncing) build()
     }
 
-    // A slider with what it is set to above it, in words
-    private fun slider(label: (Int) -> String, from: Int, to: Int, value: Int, set: (Int) -> Unit) {
-        val text = TextView(this).apply {
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-            this.text = label(value)
+    // A slider: what it sets, on the right what it is set to (value, in words), the slider below
+    private fun slider(title: String, value: (Int) -> String, from: Int, to: Int, now: Int, set: (Int) -> Unit) {
+        val shown = TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
+            setTextColor(themeColor(androidx.appcompat.R.attr.colorPrimary))
+            text = value(now)
         }
-        list.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
+        list.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = title
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(shown)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
         list.addView(Slider(this).apply {
             valueFrom = from.toFloat()
             valueTo = to.toFloat()
             stepSize = 1f
-            this.value = value.coerceIn(from, to).toFloat()
+            this.value = now.coerceIn(from, to).toFloat()
             addOnChangeListener { _, v, _ ->
                 set(v.toInt())
-                text.text = label(v.toInt())
+                shown.text = value(v.toInt())
             }
         })
     }
@@ -504,26 +566,76 @@ class SettingsActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .show().window?.hideStatusBarAndAwake()
     }
-    // a card to tap, opening a page of the settings in a window of its own, with what is on it
-    private fun pageCard(page: String, title: String, summary: String) = card(title, summary) { startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page)) }
-
-    // a card to tap: its title, below it what it holds, and on the right, if given, a picture of it
-    private fun card(title: String, summary: String, end: Drawable? = null, onClick: () -> Unit) {
-        list.addView(tapCard(TextView(this).apply {
-            text = androidx.core.text.buildSpannedString {
-                append(title, android.text.style.TextAppearanceSpan(this@SettingsActivity, com.google.android.material.R.style.TextAppearance_Material3_TitleMedium), 0)
-                append("\n")
-                append(summary, android.text.style.ForegroundColorSpan(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)), 0)
-            }
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-            setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, end, null)
-            compoundDrawablePadding = (12 * dp).toInt()
+    // A card to tap: on the left, if given, an icon in a disc of the accent (tint false: in its own colors), its title and below it what it
+    // holds; on the right, if given, a picture of it, and an arrow when it opens a page
+    private fun navCard(icon: Int?, title: String, summary: String, end: Drawable? = null, tint: Boolean = true, chevron: Boolean = true, onClick: () -> Unit) {
+        val accent = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        list.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding((16 * dp).toInt(), (14 * dp).toInt(), (16 * dp).toInt(), (14 * dp).toInt())
+            setPadding((16 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 16 * dp
+                setColor(themeColor(R.attr.mmSurfaceRaised))
+                setStroke((1 * dp).toInt().coerceAtLeast(1), themeColor(com.google.android.material.R.attr.colorOutline))
+            }
+            foreground = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)).run { getDrawable(0).also { recycle() } }
+            clipToOutline = true
             setOnClickListener { onClick() }
-        }), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
+            if (icon != null) addView(android.widget.ImageView(context).apply {
+                setImageResource(icon)
+                if (tint) imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(accent and 0xFFFFFF or 0x2E000000)
+                }
+            }, LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()).apply { marginEnd = (14 * dp).toInt() })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(context).apply {
+                    text = title
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                })
+                addView(TextView(context).apply {
+                    text = summary
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (2 * dp).toInt() })
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (end != null) addView(android.widget.ImageView(context).apply { setImageDrawable(end) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * dp).toInt() })
+            if (chevron) addView(android.widget.ImageView(context).apply {
+                setImageResource(R.drawable.ic_chevron_right)
+                imageTintList = android.content.res.ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            }, LinearLayout.LayoutParams((22 * dp).toInt(), (22 * dp).toInt()).apply { marginStart = (6 * dp).toInt() })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * dp).toInt() })
     }
+
+    // Something missing, in the trash color, with the button that sets it
+    private fun warning(text: String, action: String, onClick: () -> Unit) = panel(themeColor(R.attr.mmTrash)) {
+        hint(text).setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+        button(action, onClick)
+    }
+
+    // Settings that belong together in a card of their own: what block adds goes into it (see list)
+    private fun panel(edge: Int = themeColor(com.google.android.material.R.attr.colorOutline), block: () -> Unit) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * dp).toInt(), (10 * dp).toInt(), (16 * dp).toInt(), (14 * dp).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 16 * dp
+                setColor(themeColor(R.attr.mmSurfaceRaised))
+                setStroke((1 * dp).toInt().coerceAtLeast(1), edge)
+            }
+        }
+        list.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * dp).toInt() })
+        val outer = list
+        list = card
+        try { block() } finally { list = outer }
+    }
+
+    private fun space(height: Int) = list.addView(android.view.View(this), LinearLayout.LayoutParams(1, (height * dp).toInt()))
 
     // Source and destination folders must never contain each other; except: the folder being replaced
     private fun overlaps(p: String, except: String? = null): Boolean {
@@ -633,11 +745,32 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    // a group's name, above what belongs to it
     private fun section(title: String) {
-        text(title, com.google.android.material.R.style.TextAppearance_Material3_TitleMedium).apply {
+        text(title, com.google.android.material.R.style.TextAppearance_Material3_TitleSmall).apply {
             setTextColor(themeColor(com.google.android.material.R.attr.colorSecondary))
-            (layoutParams as LinearLayout.LayoutParams).topMargin = (28 * dp).toInt()
+            (layoutParams as LinearLayout.LayoutParams).topMargin = (24 * dp).toInt()
         }
+    }
+
+    // A page's name; with tour (see tour/text.js), on its right a button to that chapter of the tour
+    private fun title(name: String, tour: String? = null) {
+        val head = text(name, com.google.android.material.R.style.TextAppearance_Material3_HeadlineMedium)
+        (head.layoutParams as LinearLayout.LayoutParams).bottomMargin = (8 * dp).toInt()
+        if (tour == null) return
+        list.removeView(head)
+        list.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(head, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Help"
+                setIconResource(R.drawable.ic_info)
+                iconSize = (18 * dp).toInt()
+                contentDescription = "Help: the tour about $name"
+                setOnClickListener { TourActivity.open(this@SettingsActivity, tour) }
+            })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8 * dp).toInt() })
     }
 
     // The folders under where they are, each place once as a header: the phone first, then the SMB shares by their names (see displayPath);
@@ -681,9 +814,18 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PAGE = "page"
+        const val EXTRA_CHAPTER = "chapter"
+        // the tour's chapters with a page of their own here (see tour/text.js), which the tour opens at their ends: their ids are the pages'
+        private val CHAPTERS = setOf("setup", "sort", "immich", "yours")
+        const val PAGE_SETUP = "setup"
+        const val PAGE_SORT = "sort"
+        const val PAGE_IMMICH = "immich"
+        const val PAGE_YOURS = "yours"
+        const val PAGE_SHORTCUTS = "shortcuts"
         const val PAGE_SMB = "smb"
         const val PAGE_FOLDERS = "folders"
         const val PAGE_PLACE = "place"
+        const val PAGE_ADVANCED = "advanced"
         private const val KEY_SCROLL = "scroll"
     }
 }

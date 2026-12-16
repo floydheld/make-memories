@@ -12,7 +12,7 @@ class App : Application() {
         super.onCreate()
         Smb.context = this
         Places.levels = Prefs(this).placeLevels
-        Prefs(this).dropAppIcon()
+        Prefs(this).dropRetired()
         retireHomeShortcut(this)
         // Kept SMB connections can be dead without knowing it after the network changed or the phone slept: start fresh then,
         // instead of waiting for a timeout on first use

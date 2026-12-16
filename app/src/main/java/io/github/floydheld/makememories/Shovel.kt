@@ -61,6 +61,16 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
     private val loading = HashSet<String>()
     private val adapter = Adapter()
     private val content = activity.findViewById<ViewGroup>(android.R.id.content)
+    // the room for the camera cutout at the top (see edges)
+    private var edgeTop = 0
+
+    // Moved down below the tour's card and shorter by that while one of its chapters is tried out (see TryRoom), as the gallery below
+    fun makeRoom() {
+        if (!::view.isInitialized) return
+        val top = if (TryRoom.top > 0) 0 else edgeTop
+        if (view.paddingTop != top) view.updatePadding(top = top)
+        (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { if (it.topMargin != TryRoom.top) view.layoutParams = it.apply { topMargin = TryRoom.top } }
+    }
     private lateinit var view: View
     private val title = TextView(activity).apply {
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
@@ -136,7 +146,9 @@ class Shovel(private val activity: AppCompatActivity, private val changed: (List
         }
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val b = insets.edges()
+            edgeTop = b.top
             v.updatePadding(b.left, b.top, b.right, b.bottom)
+            makeRoom()
             insets
         }
         updateTitle()

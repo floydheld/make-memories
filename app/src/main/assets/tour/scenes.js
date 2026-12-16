@@ -2,8 +2,9 @@
 // The tour's pictures: little scenes of the app, drawn in HTML and SVG on a stage of 320 × 380 that is scaled to the room it gets (see fit),
 // most of them in a phone whose screen is 174 × 368. Each scene is its markup and its steps: at their times they add classes to the stage
 // ("a b c": all of them stay till the end), set data-i (the photo shown, see viewer) or run a function; scenes.css moves things by them.
-// Then it fades out and starts again. Words in the pictures are the app's own, which is in English; the labels around them are the
-// reader's language (L).
+// It plays once. Then it stays as it ends, or (frames) is laid out as the screens it went through, still, side by side, each as it was after
+// so many steps: to look at in peace. A tap plays it again. Words in the pictures are the app's own, which is in English; the labels around
+// them are the reader's language (L).
 
 let uid = 0;
 // an icon of the app's own (see icons.js)
@@ -131,7 +132,7 @@ function viewer(o = {}) {
 const menu = () => `<div class="menu">
   <span class="mb m1">${I('tune')}</span>
   <span class="mp m2"><i>${I('face', 'on')}</i><i>${I('face_sleepy')}</i></span>
-  <span class="mp m3">${I('undo')}${I('check')}</span>
+  <span class="mp m3">${I('thumb_up', 'tu')}<b>2</b>${I('trash', 'tr')}<b>1</b><i class="dv"></i><em>Apply…</em></span>
   <span class="row m4"><span class="mb rl">${I('rotate_left')}</span><span class="mb ed">${I('open_in')}</span><span class="mb rr">${I('rotate_right')}</span></span>
   <span class="row m5"><span class="mb ey1">${I('eye', 'eye')}${I('eye_off', 'off')}<em>${I('thumb_up')}</em></span><span class="mb ey2">${I('eye')}<em class="tr">${I('trash')}</em></span></span>
   <span class="row m6"><span class="mb im1">${I('immich')}<em>${I('calendar')}</em></span><span class="mb im2">${I('immich')}<em>${I('search')}</em></span><span class="mb inf">${I('info')}</span></span>
@@ -140,16 +141,15 @@ const menu = () => `<div class="menu">
 // the move window (see MoveActivity): the photo's info on top, the folders at the bottom, the buttons below them
 const moveWindow = (cls = '') => `<div class="mv ${cls}">
   <div class="band">${head('castle')}</div>
-  <div class="sec" style="top:203px">Shortcuts</div><div class="fc" style="top:215px">Albums · 2024 Mixed</div>
   <div class="sec" style="top:238px">Matching the date</div><div class="fc" style="top:250px">2024.06.08 Lake Constance</div><div class="fc ns" style="top:270px">2024.06.12 Neuschwanstein</div>
   <div class="sec" style="top:293px">Recent</div><div class="fc" style="top:305px">Hiking</div>
   <div class="bar"><span class="t">Cancel</span><span class="o">Browse</span><span class="fl">New folder in 2024</span></div>
 </div>`;
 
-// the marks button: undo and apply, how many of each kind (counts: the numbers it shows, one after another as the stage's classes n1, n2…)
-const marksPill = (moved = ['3'], deleted = ['1'], cls = '') => `<span class="mpill ${cls}">${I('undo')}${I('check')}<i class="dv"></i>
-  ${I('thumb_up', 'tu')}<b class="cnt">${moved.map((n, k) => `<span class="c${k}">${n}</span>`).join('')}</b>
-  ${I('trash', 'tr')}<b class="cnt">${deleted.map((n, k) => `<span class="c${k}">${n}</span>`).join('')}</b></span>`;
+// the marks button (see marks_pill.xml): how many of each kind, then "Apply…" (counts: the numbers it shows, one after another as the stage's
+// classes n1, n2…)
+const marksPill = (moved = ['3'], deleted = ['1'], cls = '') => `<span class="mpill ${cls}">${I('thumb_up', 'tu')}<b class="cnt">${moved.map((n, k) => `<span class="c${k}">${n}</span>`).join('')}</b>
+  ${I('trash', 'tr')}<b class="cnt">${deleted.map((n, k) => `<span class="c${k}">${n}</span>`).join('')}</b><i class="dv"></i><em class="ap">Apply…</em></span>`;
 
 const logoBox = (cls = '') => `<div class="logo ${cls}" style="background-image:url(${LOGO})"></div>`;
 
@@ -161,7 +161,7 @@ const SCENES = {
       ${['castle', 'autumn', 'pocket', 'meadow', 'beach'].map((p, k) => pic(p, `fp p${k}`, `transform:translate(${-k * 3}px, ${k * 4}px) rotate(${[-6, 4, -2, 7, -4][k]}deg);z-index:${10 - k}`)).join('')}
       ${[['2024.06.12', 'Neuschwanstein'], ['2023.10.13', 'Allgäu'], ['2024.08.03', 'Lake Garda']].map(([d, e], k) => `<div class="alb a${k}">${I('folder')}<span><small>${d}</small>${e}</span><i class="slot"></i></div>`).join('')}
       <div class="bin">${I('trash')}</div>`,
-    steps: [[600, 'a'], [1400, 'b'], [2200, 'c'], [3000, 'd'], [3800, 'e']], loop: 6200,
+    steps: [[600, 'a'], [1400, 'b'], [2200, 'c'], [3000, 'd'], [3800, 'e']], frames: [0, 5], loop: 6200,
   }),
   // marks first, then all at once; the trash keeps them 30 days
   safe: () => ({
@@ -169,7 +169,7 @@ const SCENES = {
       <div class="pillwrap">${marksPill(['0', '1', '1', '2'], ['0', '0', '1', '1'])}${finger()}</div>
       <div class="dest album">${I('folder')}<span>2024.06.12<br>Neuschwanstein</span></div>
       <div class="dest bin">${I('trash')}<span class="days">30</span></div>`,
-    steps: [[500, 'n1'], [1200, 'n2'], [1900, 'n3'], [2700, 'fin'], [3100, 'tap'], [3500, 'go'], [4300, 'land']], loop: 6800,
+    steps: [[500, 'n1'], [1200, 'n2'], [1900, 'n3'], [2700, 'fin'], [3100, 'tap'], [3500, 'go'], [4300, 'land']], frames: [3, 7], loop: 6800,
   }),
   // the question for access to all files, and the switch in Android's settings
   access: () => ({
@@ -177,7 +177,7 @@ const SCENES = {
       <div class="dlg"><b>Allow access to all files</b><p>Make Memories needs it to show, move and delete your photos and videos.</p><div class="btns"><span>Close app</span><span class="ok">Allow</span></div></div>
       <div class="sys"><div class="st">All files access</div><div class="app">${logoBox()}<span>make memories</span></div>
         <div class="sw"><span>Allow access to manage all files</span><i class="tg"></i></div></div>${finger()}`),
-    steps: [[600, 'a'], [1300, 'b'], [1800, 'c'], [2700, 'd'], [3300, 'e'], [3500, 'on']], loop: 5600,
+    steps: [[600, 'a'], [1300, 'b'], [1800, 'c'], [2700, 'd'], [3300, 'e'], [3500, 'on']], frames: [1, 6], loop: 5600,
   }),
   // a source folder added in the settings
   sources: () => ({
@@ -191,7 +191,7 @@ const SCENES = {
         ${[['Holiday', 'meadow', 'beach'], ['Screenshots', 'city', 'snow'], ['WhatsApp Images', 'autumn', 'lake']].map(([n, a, b], k) => `<div class="fr fr${k}">${pic(a)}${pic(b)}<span>${n}</span></div>`).join('')}
         <div class="cur"><span class="c0">Pictures</span><span class="c1">Holiday</span></div><div class="thumbs">${['meadow', 'beach', 'castle', 'lake', 'autumn'].map(p => pic(p)).join('')}</div>
         <div class="pb"><span>Cancel</span><span class="use">Use this folder</span></div></div>${finger()}`),
-    steps: [[500, 'a'], [1000, 'b'], [1400, 'c'], [2200, 'd'], [2500, 'e'], [3300, 'f'], [3600, 'g'], [4000, 'h']], loop: 6000,
+    steps: [[500, 'a'], [1000, 'b'], [1400, 'c'], [2200, 'd'], [2500, 'e'], [3300, 'f'], [3600, 'g'], [4000, 'h']], frames: [1, 5, 8], loop: 6000,
   }),
   // the albums: year folders, event folders, a photo going into one
   tree: () => ({
@@ -205,12 +205,13 @@ const SCENES = {
       </div>${pic('castle', 'fly')}`,
     steps: [[300, 'a'], [600, 'b'], [900, 'c'], [1200, 'd'], [1500, 'e'], [1800, 'f'], [2600, 'g'], [3400, 'h']], loop: 5600,
   }),
-  // a shortcut with the year filled in, and a share on a NAS
-  shortcuts: () => ({
-    html: `<div class="scut"><div class="lab">${L('shortcut')}</div><div class="fc big"><span class="y0">&lt;year&gt;</span><span class="y1">2024</span> Mixed</div></div>
-      <div class="nas"><div class="box"><i></i><i></i><i></i><b></b></div><div class="wire"><s></s><s></s><s></s></div>
-        <div class="ph">${I('folder')}</div><div class="addr">smb://nas/photos</div></div>`,
-    steps: [[900, 'a'], [2400, 'b']], loop: 4800,
+  // a share on a NAS: added first, then its folders can be picked
+  shares: () => ({
+    html: `<div class="nas"><div class="box"><i></i><i></i><i></i><b></b></div><div class="wire"><s></s><s></s><s></s></div><div class="ph">${I('folder')}</div></div>
+      <div class="smb"><b>Add SMB share</b>${[['Server', 'nas.local'], ['Share', 'photos'], ['User', 'anna'], ['Password', '••••••••']].map(([l, v], k) => `<div class="fd d${k}"><small>${l}</small><span>${v}</span></div>`).join('')}
+        <div class="ok">${I('check')}<span>anna @ nas.local/photos</span></div></div>
+      <div class="then">${I('folder')}<span>Source folders</span><em>photos/Camera</em></div>`,
+    steps: [[400, 'a'], [900, 'b'], [1400, 'c'], [1900, 'd'], [2600, 'e'], [3400, 'f']], loop: 5600,
   }),
   // the start screen: years switched off and on, a source opened
   start: () => ({
@@ -221,7 +222,7 @@ const SCENES = {
       <div class="row r2"><div class="ts">${['beach', 'snow', 'beach', 'snow'].map(p => pic(p)).join('')}</div><span class="nm"><b>Holiday</b><small>Phone/Pictures/Holiday</small></span>${I('refresh', 'rf')}<span class="cn"><b>3</b>${I('picture')}</span></div>
       </div><div class="open">${viewer({ pics: ['castle', 'lake'] })}</div>${finger()}`),
     i: 0,
-    steps: [[500, 'a'], [900, 'b'], [1900, 'c'], [2300, 'd'], [3200, 'e'], [3600, 'f'], [4000, 'g']], loop: 6200,
+    steps: [[500, 'a'], [900, 'b'], [1900, 'c'], [2300, 'd'], [3200, 'e'], [3600, 'f'], [4000, 'g']], frames: [2, 5, 6], loop: 6200,
   }),
   // what is where in the gallery, numbered
   anatomy: () => ({
@@ -235,7 +236,7 @@ const SCENES = {
   tap: () => ({
     html: phone(viewer() + `<i class="half r"></i><i class="half l"></i>` + finger()),
     i: 1,
-    steps: [[500, 'a'], [900, 'b'], [1000, 2], [1900, 'c'], [2000, 3], [2900, 'd'], [3300, 'e'], [3400, 2], [4300, 'f'], [4400, 1]], loop: 5600,
+    steps: [[500, 'a'], [900, 'b'], [1000, 2], [1900, 'c'], [2000, 3], [2900, 'd'], [3300, 'e'], [3400, 2], [4300, 'f'], [4400, 1]], frames: [1, 3], loop: 5600,
   }),
   // holding the right side: through them fast
   hold: () => {
@@ -243,20 +244,20 @@ const SCENES = {
     return {
       html: phone(viewer({ pics }) + finger() + `<span class="speed">${I('chevron_right')}${I('chevron_right')}${I('chevron_right')}</span>`),
       i: 1,
-      steps: [[500, 'a'], [900, 'b'], ...[2, 3, 4, 5, 6, 7, 8, 9].map((n, k) => [1200 + k * 260, n]), [3500, 'c']], loop: 5200,
+      steps: [[500, 'a'], [900, 'b'], ...[2, 3, 4, 5, 6, 7, 8, 9].map((n, k) => [1200 + k * 260, n]), [3500, 'c']], frames: [2, 11], loop: 5200,
     };
   },
   // two fingers zooming in, the button bringing the whole photo back
   zoom: () => ({
     html: phone(viewer() + `<span class="zr">${I('zoom_reset')}</span>` + finger('f1') + finger('f2')),
     i: 1,
-    steps: [[500, 'a'], [1000, 'b'], [2200, 'c'], [2700, 'd'], [3100, 'e'], [3300, 'f']], loop: 5200,
+    steps: [[500, 'a'], [1000, 'b'], [2200, 'c'], [2700, 'd'], [3100, 'e'], [3300, 'f']], frames: [2, 4, 6], loop: 5200, glide: { b: 1000 },
   }),
   // swiping up: the move window, a folder that matches the date, marked, on to the next
   swipeUp: () => ({
     html: phone(viewer() + `<span class="swi up">${I('arrow_forward')}</span>` + moveWindow() + finger()),
     i: 1,
-    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [1600, 'd'], [2600, 'e'], [3000, 'f'], [3400, 'g'], [3800, 2]], loop: 6200,
+    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [1600, 'd'], [2600, 'e'], [3000, 'f'], [3400, 'g'], [3800, 2]], frames: [2, 6, 8], loop: 6200, glide: { b: 500 },
   }),
   // a new folder: date and place filled in, the event typed
   newFolder: () => ({
@@ -264,19 +265,19 @@ const SCENES = {
       <div class="in"><span>2024.06.12 </span><span class="sel">Schwangau</span><span class="typed">Neuschwanstein</span><i class="caret"></i></div>
       <div class="btns"><span>Cancel</span><span class="ok">Move</span></div></div>
       <div class="kb">${[10, 9, 7].map(n => `<div>${'<i></i>'.repeat(n)}</div>`).join('')}<div><i class="sp"></i></div></div>` + finger()),
-    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2000, 'd'], [3600, 'e'], [4000, 'f'], [4300, 'g']], loop: 6000,
+    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2000, 'd'], [3600, 'e'], [4000, 'f'], [4300, 'g']], frames: [2, 4], loop: 6000,
   }),
   // swiping down: marked for deletion, on to the next
   swipeDown: () => ({
     html: phone(viewer({ pics: ['castle', 'pocket', 'lake', 'meadow'] }) + `<span class="swi dn">${I('trash')}</span>` + finger()),
     i: 1,
-    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [1700, 'd'], [1800, 2]], loop: 4600,
+    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [1700, 'd'], [1800, 2]], frames: [2, 5], loop: 4600, glide: { b: 500 },
   }),
   // the button for the folder: one tap marks it, on to the next
   pill: () => ({
     html: phone(viewer({ pics: ['lake', 'castle', 'meadow', 'castle', 'autumn'], pill: true }) + finger()),
     i: 1,
-    steps: [[500, 'a'], [1000, 'b'], [1500, 2], [1600, 'c'], [2400, 'd'], [2900, 3], [3000, 'e']], loop: 5400,
+    steps: [[500, 'a'], [1000, 'b'], [1500, 2], [1600, 'c'], [2400, 'd'], [2900, 3], [3000, 'e']], frames: [2, 4], loop: 5400,
   }),
   // pulling the button up: the other folders
   pull: () => ({
@@ -284,22 +285,26 @@ const SCENES = {
       `<div class="fl">${[['Albums', '…06.12 Neuschwanstein'], ['Albums', '…06.08 Lake Constance'], ['Albums', '2024 Mixed'], ['Albums', 'Hiking'], ['Albums', '…05.01 Rome']]
         .map(([r, f], k) => folderPill(r, f, `p${k}`)).join('')}</div>` + finger()),
     i: 1,
-    steps: [[400, 'a'], [800, 'b'], [1800, 'c'], [2400, 'd'], [2800, 'e'], [3200, 'f'], [3300, 2]], loop: 5600,
+    steps: [[400, 'a'], [800, 'b'], [1800, 'c'], [2400, 'd'], [2800, 'e'], [3200, 'f'], [3300, 2]], frames: [2, 5, 7], loop: 5600, glide: { b: 600 },
   }),
   // the marks on the previews, and the eyes hiding and showing them
   badges: () => ({
     html: `<div class="film">${[['castle', 'thumb'], ['pocket', 'trash'], ['lake', ''], ['meadow', 'thumb'], ['autumn', '']].map(([p, b], k) => `<div class="fm k${k} ${b}">${pic(p)}${b ? badge(b) : ''}</div>`).join('')}</div>
       <div class="eyes"><span class="mb ey1">${I('eye', 'eye')}${I('eye_off', 'off')}<em>${I('thumb_up')}</em></span><span class="mb ey2">${I('eye')}<em class="tr">${I('trash')}</em></span></div>
       <div class="eyl">${L('eyes')}</div>${finger()}`,
-    steps: [[300, 'a'], [700, 'b'], [1100, 'c'], [1900, 'd'], [2300, 'e'], [3600, 'f'], [4000, 'g']], loop: 5600,
+    steps: [[300, 'a'], [700, 'b'], [1100, 'c'], [1900, 'd'], [2300, 'e'], [3600, 'f'], [4000, 'g']], frames: [2, 4], loop: 5600,
   }),
   // the marks button counting, and where it is
   marks: () => ({
     html: `${['castle', 'pocket', 'lake', 'meadow'].map((p, k) => `<div class="card c${k}">${pic(p)}<span class="fly">${badge(k === 1 ? 'trash' : 'thumb')}</span></div>`).join('')}
       <div class="bigpill">${marksPill(['0', '1', '1', '2', '3'], ['0', '0', '1', '1', '1'])}</div>
       <div class="where w1"><div class="mini m">${I('more')}</div><span>${L('inMenu')}</span></div>
-      <div class="where w2"><div class="mini s">${logoBox()}</div><span>${L('onStart')}</span></div>`,
-    steps: [[400, 'a'], [900, 'n1'], [1100, 'b'], [1600, 'n2'], [1800, 'c'], [2300, 'n3'], [2500, 'd'], [3000, 'n4'], [3500, 'e']], loop: 6000,
+      <div class="where w2"><div class="mini s">${logoBox()}</div><span>${L('onStart')}</span></div>
+      <div class="one">${L('oneButton')}</div>
+      <div class="mlist"><b>Marked (4)</b>${[['castle', 'Albums/2024/2024.06.12 Neuschwanstein', ''], ['meadow', 'Albums/2024/2024.06.12 Neuschwanstein', ''], ['pocket', '', 't']]
+        .map(([p, t, k]) => `<div class="lr">${pic(p)}<span>${t}</span><i>${I('undo')}</i><i class="k ${k}">${I(k ? 'trash' : 'thumb_up')}</i></div>`).join('')}
+        <div class="bb"><span>Back</span><span>Undo all</span><span class="ap">Apply all</span></div></div>${finger()}`,
+    steps: [[400, 'a'], [900, 'n1'], [1100, 'b'], [1600, 'n2'], [1800, 'c'], [2300, 'n3'], [2500, 'd'], [3000, 'n4'], [3500, 'e'], [4400, 'f'], [5000, 'g'], [5300, 'h']], frames: [9, 12], loop: 8000,
   }),
   // the marked photos: one undone, then all applied
   shovel: () => ({
@@ -308,7 +313,7 @@ const SCENES = {
         .map(([p, t, b], k) => `<div class="sr s${k}">${pic(p)}<span>${t}</span><i class="u">${I('undo')}</i><i class="k ${b}">${I(b === 'trash' ? 'trash' : 'thumb_up')}</i></div>`).join('')}
       <div class="prog"><b>Applying 2: 20240612_142010.jpg</b><small>It goes on when you leave the app.</small><i><s></s></i></div>
       <div class="bb"><span>Back</span><span>Undo all</span><span class="ap">Apply all</span></div></div>` + finger()),
-    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2100, 'd'], [2500, 'e'], [2700, 'f'], [3200, 'g'], [3700, 'h'], [4200, 'i']], loop: 6200,
+    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2100, 'd'], [2500, 'e'], [2700, 'f'], [3200, 'g'], [3700, 'h'], [4200, 'i']], frames: [3, 6, 9], loop: 6200,
   }),
   // a name taken in the folder: both side by side, what to keep
   clash: () => ({
@@ -327,20 +332,20 @@ const SCENES = {
       ${[['pocket', '20240612_113102.jpg', 'Phone/DCIM/Camera', '2026.12.13 20:15'], ['city', '20241231_235912.jpg', 'Phone/DCIM/Camera', '2026.12.13 20:15'], ['snow', '20250201_111502.jpg', 'Phone/Pictures/Holiday', '2026.12.02 09:41']]
         .map(([p, n, w, d], k) => `<div class="tr r${k}">${pic(p)}<span>${n}<small>${w}<br>deleted ${d}</small></span><i>${I('replay')}</i></div>`).join('')}
       <div class="bb"><span>Back</span><span>Empty</span></div><div class="toast">20241231_235912.jpg is back in Phone/DCIM/Camera</div></div>` + finger()),
-    steps: [[600, 'a'], [1100, 'b'], [1400, 'c'], [2000, 'd'], [3800, 'e']], loop: 5400,
+    steps: [[600, 'a'], [1100, 'b'], [1400, 'c'], [2000, 'd'], [3800, 'e']], frames: [4], loop: 5400,
   }),
   // the menu, each row explained
   menu: () => ({
     html: phone(viewer() + menu() + finger(), 'right') +
       `<div class="mlab">${['settings', 'turnWith', 'marksBtn', 'turnEdit', 'showHide', 'immichInfo'].map((k, n) => `<span class="ml l${n + 1}">${L(k)}</span>`).join('')}</div>`,
     i: 1,
-    steps: [[400, 'a'], [800, 'b'], [900, 'o1'], [1250, 'o2'], [1600, 'o3'], [1950, 'o4'], [2300, 'o5'], [2650, 'o6']], loop: 7200,
+    steps: [[400, 'a'], [800, 'b'], [900, 'o1'], [1250, 'o2'], [1600, 'o3'], [1950, 'o4'], [2300, 'o5'], [2650, 'o6'], [3300, 'end']], loop: 7200,
   }),
   // turned to the right and back, losslessly
   rotate: () => ({
     html: phone(viewer() + menu() + finger()) + `<div class="lossless">${I('check')}<span>JPEG · HEIC · MP4</span></div>`,
     i: 1,
-    steps: [[400, 'a'], [700, 'b'], [1400, 'c'], [1700, 'd'], [2900, 'e'], [3200, 'f']], loop: 5000,
+    steps: [[400, 'a'], [700, 'b'], [1400, 'c'], [1700, 'd'], [2900, 'e'], [3200, 'f']], frames: [3], loop: 5000,
   }),
   // the photo info: everything about it, rename, edit the date
   info: () => ({
@@ -350,7 +355,7 @@ const SCENES = {
       <div class="px"><span>Pixel 6a</span><span>4032 × 3024 · 3.1 MB</span><span>ISO 50 · f/1.7 · 1/1200 s</span><span>47.5576, 10.7498</span></div>
       <div class="pb"><span class="rn">Rename</span><span>Edit date</span></div></div>` + finger()),
     i: 1,
-    steps: [[400, 'a'], [800, 'b'], [1100, 'c'], [2600, 'd'], [3000, 'e']], loop: 5400,
+    steps: [[400, 'a'], [800, 'b'], [1100, 'c'], [2600, 'd'], [3000, 'e']], frames: [5], loop: 5400,
   }),
   // no date: one from its name
   noDate: () => ({
@@ -358,7 +363,7 @@ const SCENES = {
       <div class="scrim"></div><div class="cd"><b>Set a date first</b>
       <div class="o o0">2019.07.14 00:00<small>file name</small></div><div class="o">2019.07.16 18:22<small>file modified/created</small></div><div class="o">Pick a date and time…</div></div>` + finger()),
     i: 1,
-    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2300, 'd'], [2700, 'e'], [3000, 'f']], loop: 5200,
+    steps: [[500, 'a'], [900, 'b'], [1300, 'c'], [2300, 'd'], [2700, 'e'], [3000, 'f']], frames: [4, 6], loop: 5200,
   }),
   // a photo earlier than its event folder
   dates: () => ({
@@ -372,14 +377,14 @@ const SCENES = {
     html: phone(viewer() + menu() + `<div class="share"><b>Open with</b><div class="apps">${[['#6aa6dc', 'Gallery'], ['#e9a35a', 'Editor'], ['#9c7bd6', 'Markup']].map(([c, n], k) => `<span class="ap a${k}"><i style="background:${c}">${I(k === 1 ? 'edit' : 'picture')}</i>${n}</span>`).join('')}</div></div>
       <div class="edscr"><div class="eph">${pic('castle')}</div><div class="sl"><i></i><b></b></div><span class="dn">${I('check')}</span></div>` + finger()),
     i: 1,
-    steps: [[400, 'a'], [700, 'b'], [1200, 'c'], [1600, 'd'], [2000, 'e'], [2300, 'f'], [3300, 'g'], [3600, 'h']], loop: 5800,
+    steps: [[400, 'a'], [700, 'b'], [1200, 'c'], [1600, 'd'], [2000, 'e'], [2300, 'f'], [3300, 'g'], [3600, 'h']], frames: [4, 7, 8], loop: 5800, glide: { g: 1000 },
   }),
   // lying on a cheek: turned with the phone the photo lies sideways for the eyes; with the sleepy face it stays upright for them
   cheek: () => ({
     html: [['face', 'sitting'], ['face_sleepy', 'lying']].map(([f, c], k) => `<div class="pair p${k}">${k ? '<div class="pillow"></div>' : ''}<div class="head">${I(f)}</div>
       <div class="mph"><div class="tw">${pic('castle')}</div></div>${k ? `<span class="ok no">${I('close')}</span><span class="ok yes">${I('check')}</span>` : ''}<span class="cap">${L(c)}</span></div>`).join('') +
       `<span class="mp faces"><i class="fa">${I('face')}</i><i class="fb">${I('face_sleepy')}</i></span>`,
-    steps: [[700, 'a'], [2300, 'b']], loop: 5200,
+    steps: [[700, 'a'], [2300, 'b']], frames: [1, 2], loop: 5200,
   }),
   // connecting Immich: its address and a key for each person, tested
   connect: () => ({
@@ -395,7 +400,7 @@ const SCENES = {
       <div class="im"><div class="h">Settings</div><div class="sec">Immich</div><div class="sb"><span class="go">Sync with Immich</span><span class="st">Stop</span></div><i class="bar"><s></s></i>
       ${[['Rescan', 'Rescan the libraries'], ['Descriptions', '“Family/2024/2024.05.01 Rome (Pixel 6a)”'], ['Albums', 'an album for each event folder'], ['Photos added last', 'for the widget']]
         .map(([t, d], k) => `<div class="sp k${k}">${I('check')}<span><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>${finger()}`),
-    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [2000, 'd'], [2700, 'e'], [3400, 'f'], [4100, 'g']], loop: 6200,
+    steps: [[400, 'a'], [800, 'b'], [1300, 'c'], [2000, 'd'], [2700, 'e'], [3400, 'f'], [4100, 'g']], frames: [6, 7], loop: 6200,
   }),
   // a folder and its album, kept in step
   albums: () => ({
@@ -411,7 +416,7 @@ const SCENES = {
       <div class="tl"><small>Wed, Jun 12, 2024</small><div class="grid">${['lake', 'meadow', 'castle', 'castle', 'meadow', 'pocket'].map((p, k) => pic(p, k === 2 ? 'hit' : '')).join('')}</div></div>
       <div class="sim"><small>Similar</small><div class="grid">${['castle', 'castle', 'castle', 'snow', 'castle', 'lake'].map(p => pic(p)).join('')}</div></div></div>`,
     i: 1,
-    steps: [[300, 'a'], [600, 'b'], [1000, 'c'], [1200, 'd'], [2800, 'e'], [3100, 'f'], [3300, 'g']], loop: 5800,
+    steps: [[300, 'a'], [600, 'b'], [1000, 'c'], [1200, 'd'], [2800, 'e'], [3100, 'f'], [3300, 'g']], frames: [3, 7], loop: 5800,
   }),
   // the memories widget on the home screen
   widget: () => ({
@@ -420,7 +425,7 @@ const SCENES = {
       <div class="wt"><span class="t0"><b>3 years ago</b><small>2023.10.13 Allgäu</small></span><span class="t1"><b>2 years ago</b><small>2024.06.08 Lake Constance</small></span><span class="t2"><b>2 years ago</b><small>2024.08.03 Lake Garda</small></span></div>
       <span class="wc">${I('slideshow')}${I('timeline')}</span><i class="wa l">${I('chevron_left')}</i><i class="wa r">${I('chevron_right')}</i></div>
       <div class="dock">${['#e9c46a', '#8fb0e0', '#ee9a6c', '#7fc4b0'].map(c => `<i style="background:${c}"></i>`).join('')}</div></div><div class="off"></div>${finger()}`),
-    steps: [[900, 'a'], [1500, 'b'], [2700, 'c'], [3100, 'd'], [3300, 'e']], loop: 5600,
+    steps: [[900, 'a'], [1500, 'b'], [2700, 'c'], [3100, 'd'], [3300, 'e']], frames: [2, 5], loop: 5600,
   }),
   // the themes, one after another
   themes: () => {
@@ -433,22 +438,9 @@ const SCENES = {
         <div class="bar"><i></i></div></div>`) + `<div class="tname"></div>`,
       reset: set(th[0]),
       steps: th.slice(1).map((t, k) => [(k + 1) * 900, set(t)]), loop: th.length * 900 + 600,
+      frames: [...new Set([0, Math.floor((th.length - 1) / 2), th.length - 1])],
     };
   },
-  // the place line, as precise as wanted
-  place: () => ({
-    html: `<div class="plc">${[['Country', 'Germany', 0], ['State', 'Bavaria', 0], ['District (Bezirk)', 'Ostallgäu', 0], ['Town', 'Schwangau', 1], ['Part of town', 'Hohenschwangau', 0], ['Street and house number', 'Neuschwansteinstraße 20', 0], ['Place name from the address', 'Neuschwanstein Castle', 0]]
-      .map(([n, v, on], k) => `<div class="lv k${k} ${on ? 'on' : ''}"><i class="cb">${I('check')}</i><span>${n}<small>${v}</small></span></div>`).join('')}</div>
-      <div class="line"><span class="v0">Schwangau</span><span class="v1">Bavaria, Schwangau</span><span class="v2">Bavaria, Schwangau, Neuschwanstein Castle</span></div>`,
-    steps: [[900, 'a'], [2000, 'b'], [3800, 'c']], loop: 5000,
-  }),
-  // the settings to a file and onto a new phone
-  backup: () => ({
-    html: phone(`<div class="bk"><div class="h">Backup</div><div class="bt"><span>Export</span><span>Import</span></div><div class="pw">Password for the file<i>••••••••</i></div></div>`, 'old') +
-      phone(`<div class="bk"><div class="h">Settings</div><div class="ok">${I('check')}<span>Settings imported, with the passwords and API keys</span></div></div>`, 'new') +
-      `<div class="file">${I('folder')}<span>make-memories-settings-2026.12.15.json</span><i class="lock"></i></div>`,
-    steps: [[600, 'a'], [1400, 'b'], [2600, 'c'], [3200, 'd']], loop: 5400,
-  }),
   // the end: the logo and flowers
   done: () => ({
     html: `${logoBox('hero')}${Array.from({ length: 14 }, (_, k) => `<i class="petal" style="--a:${k * 360 / 14}deg;--d:${(k % 4) * 60}ms;--c:${['#ef8a5b', '#f5b3c3', '#fff1c2', '#9cc08a', '#8fb0e0'][k % 5]}"></i>`).join('')}`,
@@ -456,13 +448,44 @@ const SCENES = {
   }),
 };
 
-// Shows a scene on the stage and plays it, again and again; returns what stops it
+// Shows a scene on the stage and plays it once, then lays out its frames (see above); returns what stops it
 function playScene(stage, name) {
   const def = SCENES[name]();
   stage.className = `stage sc-${name}`;
   stage.innerHTML = def.html;
   let timers = [];
   const added = new Set();
+  // The fingers as the stage's classes put them: where, and whether they show. A finger never slides over to where it taps: it lifts
+  // off, comes down there, presses. Only in a gesture (def.glide: the steps that move it along the screen, and in how many ms) it moves
+  // with the CSS, and it is read again at the next step, once there.
+  const fingers = [...stage.querySelectorAll('.fg')];
+  const where = new Map();
+  const read = f => { const s = getComputedStyle(f); return { x: s.getPropertyValue('--x').trim(), y: s.getPropertyValue('--y').trim(), on: +s.opacity > .5 }; };
+  const at = p => `${p.x} ${p.y}`;
+  const settle = f => { f.style.transition = 'none'; where.set(f, read(f)); };
+  const land = (f, a, b) => {
+    if (!a.on && b.on) f.animate([{ opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1 }], { duration: 280, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+    else if (a.on && !b.on) f.animate([{ opacity: 1, scale: 1, translate: at(a) }, { opacity: 0, scale: 1.7, translate: at(a) }], { duration: 260, easing: 'ease-in' });
+    else if (a.on && b.on && (a.x !== b.x || a.y !== b.y)) f.animate([
+      { opacity: 1, scale: 1, translate: at(a) },
+      { opacity: 0, scale: 1.7, translate: at(a), offset: .42 },
+      { opacity: 0, scale: 1.8, translate: at(b), offset: .5 },
+      { opacity: 1, scale: 1, translate: at(b) }], { duration: 520, easing: 'ease-in-out' });
+  };
+  const step = what => {
+    for (const f of fingers) if (!where.get(f)) settle(f);
+    const glide = typeof what === 'string' && def.glide?.[what];
+    if (glide) for (const f of fingers) f.style.transition = `--x ${glide}ms cubic-bezier(.45, 0, .2, 1), --y ${glide}ms cubic-bezier(.45, 0, .2, 1)`;
+    if (typeof what === 'string') for (const c of what.split(' ')) { stage.classList.add(c); added.add(c); }
+    else if (typeof what === 'number') stage.dataset.i = what;
+    else what(stage);
+    for (const f of fingers) {
+      if (glide) { where.set(f, null); continue; }
+      const now = read(f);
+      land(f, where.get(f), now);
+      where.set(f, now);
+    }
+  };
   const reset = () => {
     stage.classList.add('snap');
     added.forEach(c => stage.classList.remove(c));
@@ -471,22 +494,54 @@ function playScene(stage, name) {
     if (def.reset) def.reset(stage);
     void stage.offsetWidth;
     stage.classList.remove('snap');
+    for (const f of fingers) {
+      f.getAnimations().forEach(a => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel(); });
+      settle(f);
+    }
   };
-  const cycle = () => {
+  const box = stage.parentElement;
+  const play = () => {
     timers = [];
+    box.querySelector('.board')?.remove();
+    stage.style.display = '';
     reset();
-    void stage.offsetWidth;
-    stage.classList.remove('fade');
-    for (const [ms, what] of def.steps) timers.push(setTimeout(() => {
-      if (typeof what === 'string') for (const c of what.split(' ')) { stage.classList.add(c); added.add(c); }
-      else if (typeof what === 'number') stage.dataset.i = what;
-      else what(stage);
-    }, ms));
-    timers.push(setTimeout(() => stage.classList.add('fade'), def.loop - 450));
-    timers.push(setTimeout(cycle, def.loop));
+    for (const [ms, what] of def.steps) timers.push(setTimeout(() => step(what), ms));
+    const end = Math.max(0, ...def.steps.map(([ms]) => ms)) + 1100;
+    if (def.frames) timers.push(setTimeout(() => board(box, stage, name, def.frames), end));
+    else timers.push(setTimeout(() => box.classList.add('again'), end));
   };
-  cycle();
+  box.onclick = () => { if (box.classList.contains('again')) { box.classList.remove('again'); timers.forEach(clearTimeout); play(); } };
+  play();
   return () => timers.forEach(clearTimeout);
+}
+
+// The screens a scene went through, still, side by side (in rows when that leaves them bigger), numbered: each a stage of its own, as it was
+// after so many of its steps, without moving (snap). In place of the stage; a tap on them plays it again (see playScene).
+function board(box, stage, name, frames) {
+  const b = document.createElement('div');
+  b.className = 'board';
+  frames.forEach((n, k) => {
+    const def = SCENES[name]();
+    const f = document.createElement('div');
+    f.className = 'frame';
+    const s = document.createElement('div');
+    s.className = `stage sc-${name} snap`;
+    s.innerHTML = def.html;
+    if (def.i !== undefined) s.dataset.i = def.i;
+    def.reset?.(s);
+    for (const [, what] of def.steps.slice(0, n)) {
+      if (typeof what === 'string') s.classList.add(...what.split(' '));
+      else if (typeof what === 'number') s.dataset.i = what;
+      else what(s);
+    }
+    f.appendChild(s);
+    if (frames.length > 1) f.insertAdjacentHTML('beforeend', `<i class="fn">${k + 1}</i>`);
+    b.appendChild(f);
+  });
+  stage.style.display = 'none';
+  box.appendChild(b);
+  box.classList.add('again');
+  fit(box);
 }
 
 // The stage as big as the room around it allows
@@ -495,4 +550,20 @@ function fit(box) {
   if (!stage) return;
   const k = Math.min(box.clientWidth / 320, box.clientHeight / 380, 1.7);
   stage.style.setProperty('--k', k.toFixed(3));
+  const b = box.querySelector('.board');
+  if (!b) return;
+  // the frames in one row or two, whichever leaves them bigger, with a gap between them
+  const n = b.children.length, gap = 10, w = box.clientWidth, h = box.clientHeight;
+  let best = 0;
+  for (const rows of [1, 2]) {
+    if (rows > n) break;
+    const cols = Math.ceil(n / rows);
+    best = Math.max(best, Math.min((w - (cols - 1) * gap) / (cols * 320), (h - (rows - 1) * gap) / (rows * 380), 1.7));
+  }
+  b.style.gap = `${gap}px`;
+  for (const f of b.children) {
+    f.style.width = `${320 * best}px`;
+    f.style.height = `${380 * best}px`;
+    f.style.setProperty('--k', best.toFixed(3));
+  }
 }

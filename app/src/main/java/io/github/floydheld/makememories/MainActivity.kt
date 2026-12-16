@@ -64,6 +64,8 @@ import androidx.core.text.color
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -168,7 +170,6 @@ class MainActivity : AppCompatActivity(), Turns {
     private class Peek(val picture: Drawable?, val full: Boolean)
     private val peeks = HashMap<String, Peek>()
     private val peeksReading = HashSet<String>()
-    private val accents = HashMap<Media, Int>()
     private val jobs = HashMap<Media, Job>()
     // place names by rounded coordinates; "" while the lookup runs or when nothing was found
     private val io = Dispatchers.IO.limitedParallelism(3)
@@ -176,7 +177,6 @@ class MainActivity : AppCompatActivity(), Turns {
     private var player: ExoPlayer? = null
     private val focus by lazy { VideoFocus(this) { player } }
     private var appliedTheme = ""
-    private var photoAccent = false
     private var themeAccent = 0
     // video progress; a second color in multi-color themes, else the accent
     private var themeHighlight = 0
@@ -282,8 +282,7 @@ class MainActivity : AppCompatActivity(), Turns {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
-        photoAccent = prefs.photoAccent
-        appliedTheme = "${prefs.theme}/$photoAccent"
+        appliedTheme = prefs.theme.orEmpty()
         marks = prefs.marks.associateByTo(LinkedHashMap()) { it.path }
         themeAccent = TypedValue().also { theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, it, true) }.data
         themeHighlight = TypedValue().also { theme.resolveAttribute(R.attr.mmHighlight, it, true) }.data
@@ -338,7 +337,10 @@ class MainActivity : AppCompatActivity(), Turns {
         window.hideStatusBarAndAwake()
         ViewCompat.setOnApplyWindowInsetsListener(screen) { v, insets ->
             val c = insets.edges()
+            edgeTop = c.top
             v.setPadding(c.left, c.top, c.right, c.bottom)
+            // below the tour's card, while a chapter is tried out (see TryRoom)
+            makeRoom()
             insets
         }
 
@@ -369,6 +371,7 @@ class MainActivity : AppCompatActivity(), Turns {
         // made anew (another theme chosen in settings, or Android let go of it meanwhile): back at the source and photo shown before
         resumeSource = savedInstanceState?.getString(STATE_ROOT)
         resumeAt = savedInstanceState?.getString(STATE_AT)
+        takeTry(intent)
         // the job carrying out the marks, followed while the app is in front: its progress in the shovel window, which opens when the app comes
         // back while it runs (not the start screen), its outcome once it is done
         androidx.work.WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData(ApplyMarks.WORK_NAME).observe(this) { infos ->
@@ -475,10 +478,11 @@ class MainActivity : AppCompatActivity(), Turns {
         }
     }
 
-    // on the marks button (see marks_pill) each count with its kind, only when there are any
+    // on the marks button (see marks_pill) each count with its kind, only when there are any, the second one apart from the first
     private fun showTallies(pill: View) {
         val deleted = marks.values.count { it.to == null }
         for ((tally, count) in listOf(R.id.movedTally to marks.size - deleted, R.id.deletedTally to deleted)) pill.findViewById<View>(tally).isVisible = count > 0
+        pill.findViewById<View>(R.id.deletedTally).updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (deleted < marks.size) (12 * resources.displayMetrics.density).toInt() else 0 }
         pill.findViewById<TextView>(R.id.movedCount).text = (marks.size - deleted).toString()
         pill.findViewById<TextView>(R.id.deletedCount).text = deleted.toString()
         pill.findViewById<View>(R.id.marksDivider).isVisible = marks.isNotEmpty()
@@ -602,18 +606,27 @@ class MainActivity : AppCompatActivity(), Turns {
         // portrait again after editing in another app (see edit)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         focus.unkeep()
-        if ("${prefs.theme}/${prefs.photoAccent}" != appliedTheme) return recreate()
+        if (prefs.theme.orEmpty() != appliedTheme) return recreate()
         followRenames()
         syncMarks()
         forgetMissing()
-        // the tour on the first start, before anything is asked (see TourActivity)
-        if (!prefs.tourSeen) {
+        // the tour on the first start, before anything is asked (see TourActivity); not while one of its chapters is tried out here
+        if (!prefs.tourSeen && trying == null) {
             if (!tourOpened) startActivity(Intent(this, TourActivity::class.java).putExtra(TourActivity.EXTRA_FIRST, true))
             tourOpened = true
             return
         }
         if (!Environment.isExternalStorageManager()) return askForFileAccess()
         if (!localNetworkAsked && !LocalNetwork.granted(this)) { localNetworkAsked = true; askLocalNetwork.launch(LocalNetwork.PERMISSION) }
+        // trying out one of the tour's chapters: the first source open, for applying the marks window too, with what to try on top
+        trying?.takeIf { !tryStarted }?.let { t ->
+            tryStarted = true
+            startScreen?.dismiss()
+            if (root == null || root !in prefs.sources) prefs.sources.firstOrNull()?.let { open(it) } ?: chooseSource()
+            if (t == "apply" && marks.isNotEmpty() && shovel == null) openShovel()
+            showTryCard()
+            return
+        }
         val again = resumeSource?.takeIf { root == null && it in prefs.sources }
         resumeSource = null
         // the shovel window stays in front: the start screen shows once it is closed
@@ -626,6 +639,104 @@ class MainActivity : AppCompatActivity(), Turns {
 
     // the tour was opened by itself (see onResume), once
     private var tourOpened = false
+
+    // The tour's chapter tried out here (see TourActivity.EXTRA_TRY): "sort" or "apply", null when none; whether that was started (see
+    // onResume), whether the tour was the one of the first start, and the card on top telling what to try, with the way back to the tour
+    private var trying: String? = null
+    private var tryStarted = false
+    private var tryFirst = false
+    private var tryCard: View? = null
+    // the room kept free at the top for the camera cutout (see edges), for the card to keep below it
+    private var edgeTop = 0
+
+    private fun takeTry(i: Intent?) {
+        trying = i?.getStringExtra(TourActivity.EXTRA_TRY) ?: return
+        tryStarted = false
+        tryFirst = i.getBooleanExtra(TourActivity.EXTRA_FIRST, false)
+    }
+
+    // the tour asks to try out a chapter while the gallery is open already, below it
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeTry(intent)
+    }
+
+    // What to try, in the tour's language, with the way back to it: for applying it depends on whether anything is marked yet
+    private fun tryView(t: String): View {
+        val dp = resources.displayMetrics.density
+        val color = { attr: Int -> TypedValue().also { theme.resolveAttribute(attr, it, true) }.data }
+        val say = { key: String -> TourActivity.tryText(prefs.tourLanguage, key) }
+        val (title, body) = when {
+            t == "sort" -> say("sortTitle") to say("sortBody")
+            marks.isEmpty() -> say("applyTitle") to say("applyNone")
+            else -> say("applyTitle") to say("applyBody")
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 16 * dp
+                setColor(color(R.attr.mmSurfaceRaised))
+                setStroke((1.5f * dp).toInt(), themeAccent)
+            }
+            // taps on it don't reach the photo below
+            isClickable = true
+            addView(TextView(context).apply {
+                text = title
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+                setTextColor(themeAccent)
+            })
+            addView(TextView(context).apply {
+                text = body
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })
+            addView(MaterialButton(context).apply {
+                text = say("continue")
+                setOnClickListener { continueTour() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = (4 * dp).toInt() })
+        }
+    }
+
+    // The card at the top, below the camera cutout; the gallery and the marks window make room for it, below it (see TryRoom). Again whenever
+    // what it says may change.
+    private fun showTryCard() {
+        tryCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        tryCard = null
+        val dp = resources.displayMetrics.density
+        val t = trying
+        if (t == null) return makeRoom()
+        tryCard = tryView(t).also { v ->
+            findViewById<ViewGroup>(android.R.id.content).addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+                setMargins((12 * dp).toInt(), edgeTop, (12 * dp).toInt(), 0)
+            })
+            v.translationZ = 40 * dp
+            // once laid out, and whenever its height changes: the room it takes
+            v.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) v.post { makeRoom() } }
+        }
+    }
+
+    // The gallery, and the marks window when open, moved down below the tour's card and shorter by that, as on a smaller screen: from the
+    // screen's top edge, the room for the camera cutout, the card and a gap below it (see TryRoom); as ever without it. The card follows the
+    // room for the cutout, which may come late.
+    private fun makeRoom() {
+        val card = tryCard?.takeIf { it.isAttachedToWindow && it.height > 0 }
+        card?.let { c -> (c.layoutParams as ViewGroup.MarginLayoutParams).let { if (it.topMargin != edgeTop) c.layoutParams = it.apply { topMargin = edgeTop } } }
+        TryRoom.top = card?.let { edgeTop + it.height + (8 * resources.displayMetrics.density).toInt() } ?: 0
+        if (screen.paddingTop != (if (TryRoom.top > 0) 0 else edgeTop)) screen.updatePadding(top = if (TryRoom.top > 0) 0 else edgeTop)
+        (screen.layoutParams as ViewGroup.MarginLayoutParams).let { if (it.topMargin != TryRoom.top) screen.layoutParams = it.apply { topMargin = TryRoom.top } }
+        shovel?.makeRoom()
+    }
+
+    // On with the tour, at the chapter after the one tried out
+    private fun continueTour() {
+        val t = trying ?: return
+        trying = null
+        showTryCard()
+        startScreen?.dismiss()
+        startActivity(Intent(this, TourActivity::class.java).putExtra(TourActivity.EXTRA_AFTER, t).putExtra(TourActivity.EXTRA_FIRST, tryFirst))
+    }
 
     // A file handed to another app for editing (see edit): its modified time and size then, the photos and videos in its folder then, for
     // a file on a share the copy the app got, and when it was handed over (in seconds, as the media store counts)
@@ -817,7 +928,6 @@ class MainActivity : AppCompatActivity(), Turns {
             jobs.remove(m)?.cancel()
             cache.remove(m)
             peeks.remove(m.path)
-            accents.remove(m)
             m.meta = null
         }
         // the app saved the edit as a new file next to it (or it was moved there): that one shows
@@ -827,6 +937,7 @@ class MainActivity : AppCompatActivity(), Turns {
 
     override fun onDestroy() {
         super.onDestroy()
+        TryRoom.top = 0
         ui.removeCallbacksAndMessages(null)
         focus.release()
     }
@@ -868,6 +979,8 @@ class MainActivity : AppCompatActivity(), Turns {
             gravity = Gravity.BOTTOM
             setPadding(pad(16f), pad(16f), pad(16f), pad(16f))
         }
+        // trying out a chapter of the tour (see trying): what to try, and the way back to the tour, on top
+        trying?.let { column.addView(tryView(it), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
         // the room the list leaves, so all of it is at the bottom, where the thumb reaches
         val spacer = View(this)
         column.addView(spacer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -1322,13 +1435,13 @@ class MainActivity : AppCompatActivity(), Turns {
     private fun render() {
         val m = current ?: return
         val meta = m.meta
-        val accent = accents[m]?.takeIf { photoAccent } ?: themeAccent
+        val accent = themeAccent
         applyTurn()
         // dots while the file is read or the place looked up (see placeLine); the warning for a photo without an EXIF taken date, which Immich can't date right
         header.show(m.path, meta?.date, meta?.dateSource, meta?.let { placeLine(it.lat, it.lon, place(it)) }, meta != null && !meta.hasTaken, accent)
         videoBar.isVisible = m.isVideo && hold == 0
         bottomArea.isVisible = videoBar.isVisible
-        val highlight = accents[m]?.takeIf { photoAccent } ?: themeHighlight
+        val highlight = themeHighlight
         videoSeek.progressTintList = ColorStateList.valueOf(highlight)
         videoSeek.thumbTintList = ColorStateList.valueOf(highlight)
         playButton.imageTintList = ColorStateList.valueOf(highlight)
@@ -1386,7 +1499,7 @@ class MainActivity : AppCompatActivity(), Turns {
                 // a video playing from a share gets the connection first, until it has some time buffered
                 while (current?.let { it.isVideo && Storage.isSmb(it.path) } == true && player?.let { it.playbackState != Player.STATE_ENDED && it.playbackState != Player.STATE_IDLE && it.totalBufferedDuration < 20_000 && it.bufferedPosition < it.duration } == true) delay(500)
             }
-            val result = withContext(io) { runCatching { Storage.load(m, maxSide, photoAccent) } }
+            val result = withContext(io) { runCatching { Storage.load(m, maxSide) } }
             if (!isActive) return@launch
             // gone since its source was read: no error, it just leaves the list (see dropGone)
             if (result.isFailure && isGone(m)) {
@@ -1397,7 +1510,6 @@ class MainActivity : AppCompatActivity(), Turns {
             result.onSuccess {
                 m.meta = it.meta
                 it.drawable?.let { d -> cache[m] = d }
-                it.accent?.let { a -> accents[m] = a }
             }
             // the preview, from the photo now decoded
             if (current != m && result.getOrNull()?.drawable != null && (items.getOrNull(index - 1) == m || items.getOrNull(index + 1) == m)) placePeeks()
@@ -1610,7 +1722,7 @@ class MainActivity : AppCompatActivity(), Turns {
         val moves = d < 0
         val m = current ?: return
         swipeIcon.setImageResource(if (moves) R.drawable.ic_arrow_forward else R.drawable.ic_trash)
-        swipeIcon.imageTintList = if (moves) ColorStateList.valueOf(accents[m]?.takeIf { photoAccent } ?: themeAccent) else null
+        swipeIcon.imageTintList = if (moves) ColorStateList.valueOf(themeAccent) else null
         swipeIcon.isVisible = true
         swipeIcon.animate().cancel()
         swipeIcon.translationY = d
@@ -2087,7 +2199,7 @@ class MainActivity : AppCompatActivity(), Turns {
     private fun placeLip(r: RectF?) {
         lip.isVisible = r != null && prefs.showLip
         if (r == null || !lip.isVisible) return
-        val accent = current?.let { accents[it] }?.takeIf { photoAccent } ?: themeAccent
+        val accent = themeAccent
         if (lip.backgroundTintList?.defaultColor != accent) lip.backgroundTintList = ColorStateList.valueOf(accent)
         val lp = lip.layoutParams as FrameLayout.LayoutParams
         val x = (r.centerX() - lp.width / 2f).roundToInt()
@@ -2701,7 +2813,6 @@ class MainActivity : AppCompatActivity(), Turns {
                 val new = Media(to).also { it.meta = old.meta }
                 cache.remove(old)?.let { cache[new] = it }
                 peeks.remove(old.path)?.let { peeks[new.path] = it }
-                accents.remove(old)?.let { accents[new] = it }
                 jobs.remove(old)?.cancel()
                 items[i] = new
             }
@@ -2794,7 +2905,6 @@ class MainActivity : AppCompatActivity(), Turns {
             .putExtra(MoveActivity.EXTRA_PLACE, meta?.lat?.let { lat -> meta.lon?.let { lon -> Places.cachedDetail(lat, lon) } }.orEmpty())
             .putExtra(MoveActivity.EXTRA_LAT, meta?.lat ?: Double.NaN)
             .putExtra(MoveActivity.EXTRA_LON, meta?.lon ?: Double.NaN)
-            .putExtra(MoveActivity.EXTRA_ACCENT, accents[m]?.takeIf { photoAccent } ?: themeAccent)
             .putExtra(MoveActivity.EXTRA_TURN, overlayFrame.turned)
             // only when the file was read; else the move window reads it
             .apply { meta?.let { putExtra(MoveActivity.EXTRA_HAS_TAKEN, it.hasTaken || setNow) } }
@@ -2807,7 +2917,6 @@ class MainActivity : AppCompatActivity(), Turns {
         takeOut(paths)
         hidden.removeAll { it.path in paths }
         cache.keys.removeAll { it.path in paths }
-        accents.keys.removeAll { it.path in paths }
     }
 
     // Takes files out of the list only, keeping what was read of them (see preload): for those hidden, which may show again
@@ -2888,7 +2997,10 @@ class MainActivity : AppCompatActivity(), Turns {
         shovel = Shovel(this, changed = ::followMoves, closed = {
             shovel = null
             if (root == null || root !in prefs.sources) chooseSource()
+            if (trying != null) showTryCard()
         }).apply { showJob(marksJob) }
+        // trying out applying: what to do in there
+        if (trying != null) showTryCard()
     }
 
     // Files moved or deleted (where each went, null when deleted): those that left the source shown leave the gallery, those that came into it
@@ -2969,7 +3081,7 @@ class MainActivity : AppCompatActivity(), Turns {
     private fun showPopup() {
         val m = current ?: return
         val meta = m.meta
-        val accent = accents[m]?.takeIf { photoAccent } ?: themeAccent
+        val accent = themeAccent
         info.show(m.path, meta?.let { placeLine(it.lat, it.lon, place(it)) }, meta, reading = meta == null, accent)
         info.thumb(m.path, cache[m], again = meta == null)
         fadeIn(popup)

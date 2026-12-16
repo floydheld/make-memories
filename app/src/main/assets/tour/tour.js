@@ -12,13 +12,14 @@ const tx = () => T[lang || 'en'];
 // a label in a picture, in the reader's language
 const L = k => tx().fig[k] ?? T.en.fig[k] ?? k;
 
-(function colors() {
+// the theme's colors (see TourActivity.colors), again when another theme was chosen in the settings opened from here
+function colors(c) {
   const root = document.documentElement.style;
-  const c = CFG.colors;
   if (c) for (const [k, v] of Object.entries({ accent: c.accent, 'on-accent': c.onAccent, secondary: c.secondary, surface: c.surface, on: c.onSurface, muted: c.muted,
     outline: c.outline, raised: c.raised, highlight: c.highlight, trash: c.trash, moved: c.moved })) root.setProperty('--' + k, v);
-  root.setProperty('--fs', Math.min(Math.max(CFG.fontScale || 1, .85), 1.3));
-})();
+}
+colors(CFG.colors);
+document.documentElement.style.setProperty('--fs', Math.min(Math.max(CFG.fontScale || 1, .85), 1.3));
 
 // a text with the app's own labels ([[…]]) as chips
 const fmt = s => esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="ui">$1</span>');
@@ -28,6 +29,8 @@ const app = document.getElementById('app');
 let view = 'lang', ch = 0, st = 0;
 // the language page was opened from here, to go back to
 let langFrom = null;
+// the chapter the tour was opened for (from a section of the settings), or -1
+const opened = CHAPTERS.findIndex(c => c.id === CFG.chapter);
 // stops the scene playing
 let stopScene = () => {};
 const seen = new Set(JSON.parse(localStorage.getItem('seen') || '[]'));
@@ -65,7 +68,10 @@ function showLang() {
     document.documentElement.lang = lang;
     const back = langFrom;
     langFrom = null;
-    if (back === 'step') show('step'); else show('contents');
+    if (back === 'step') show('step');
+    // opened for a chapter, before a language was chosen: that chapter now
+    else if (back === null && opened >= 0) { ch = opened; st = 0; show('step'); }
+    else show('contents');
   };
 }
 
@@ -119,6 +125,7 @@ function renderStep(dir) {
   app.querySelector('.dots').innerHTML = Array.from({ length: steps(ch) }, (_, k) => `<i class="${k === st ? 'on' : k < st ? 'done' : ''}"></i>`).join('');
   const last = ch === CHAPTERS.length - 1 && st === steps(ch) - 1;
   app.querySelector('.next').innerHTML = last ? `${esc(u.done)}${I('check')}` : `${esc(u.next)}${I('chevron_right')}`;
+  app.querySelector('.next').classList.remove('blocked', 'skip');
   if (st === steps(ch) - 1 && !seen.has(c.id)) { seen.add(c.id); localStorage.setItem('seen', JSON.stringify([...seen])); }
 
   stopScene();
@@ -130,6 +137,26 @@ function renderStep(dir) {
   if (st === 0) {
     el.innerHTML = `<div class="next-chapter"><div class="disc">${I(c.icon)}</div><div class="num">${esc(u.chapter.replace('{n}', ch + 1))}</div><h2>${esc(title)}</h2><p>${esc(sum)}</p></div>`;
     deck.appendChild(el);
+  } else if (c.steps[st - 1] === 'try') {
+    // trying the chapter out in the app, with the reader's own photos; that needs the setup done (else its settings first)
+    const can = !MM || MM.ready('setup');
+    el.innerHTML = `<div class="next-chapter turn"><div class="disc">${I(c.icon)}</div><div class="num">${esc(u.tryIt)}</div><h2>${esc(title)}</h2>
+      <p>${esc(c.id === 'sort' ? u.trySort : u.tryApply)}</p>
+      ${can ? `<button class="btn fill go-try">${I('arrow_forward')}${esc(u.tryNow)}</button>` : `<p class="need">${esc(u.needFolders)}</p><button class="btn fill go-set">${I('tune')}${esc(u.openSettings)}</button>`}</div>`;
+    el.querySelector('.go-try')?.addEventListener('click', () => MM?.tryIt(c.id));
+    el.querySelector('.go-set')?.addEventListener('click', () => MM?.settings('setup'));
+    deck.appendChild(el);
+    if (!last) { app.querySelector('.next').innerHTML = esc(u.skip); app.querySelector('.next').classList.add('skip'); }
+  } else if (c.steps[st - 1] === 'settings') {
+    // the reader's turn: the settings of this chapter, opened for it; the setup has to be done before the tour goes on
+    const blocked = !ready();
+    el.innerHTML = `<div class="next-chapter turn"><div class="disc">${I('tune')}</div><div class="num">${esc(u.yourTurn)}</div><h2>${esc(title)}</h2><p>${esc(u.setNow)}</p>
+      <button class="btn fill go-set">${I('tune')}${esc(u.openSettings)}</button>${blocked ? `<p class="need">${esc(u.needFolders)}</p>` : ''}</div>`;
+    el.querySelector('.go-set').onclick = () => MM?.settings(c.id);
+    deck.appendChild(el);
+    // the setup can't be skipped: on only once it is done
+    if (!last && c.id !== 'setup') { app.querySelector('.next').innerHTML = esc(u.skip); app.querySelector('.next').classList.add('skip'); }
+    app.querySelector('.next').classList.toggle('blocked', blocked);
   } else {
     const scene = c.steps[st - 1];
     const [h, p, tip] = tx().steps[scene];
@@ -142,7 +169,12 @@ function renderStep(dir) {
   save();
 }
 
+// whether what has to be set before going on is set: in the setup, access to all files and the folders (see TourActivity.Bridge.ready)
+const atSettings = () => view === 'step' && st > 0 && CHAPTERS[ch].steps[st - 1] === 'settings';
+const ready = () => !atSettings() || !MM || MM.ready(CHAPTERS[ch].id);
+
 function next() {
+  if (!ready()) { const need = app.querySelector('.step:last-child .need'); need?.classList.remove('shake'); void need?.offsetWidth; need?.classList.add('shake'); return; }
   if (st < steps(ch) - 1) st++;
   else if (ch < CHAPTERS.length - 1) { ch++; st = 0; }
   else return finish();
@@ -151,6 +183,8 @@ function next() {
 
 function prev() {
   if (st > 0) st--;
+  // opened for this chapter: back from its start goes to the contents
+  else if (ch === opened) return show('contents');
   else if (ch > 0) { ch--; st = steps(ch) - 1; }
   else return show('contents');
   renderStep(-1);
@@ -177,6 +211,14 @@ addEventListener('resize', () => { const ill = deck?.querySelector('.step:last-c
 
 // Android's back: a step back, else to the contents, else to the language page on the first start. False when there is nowhere to go back to.
 const tour = {
+  colors,
+  // back from the settings opened for a chapter: on with the tour, once what has to be set is set
+  settingsDone() {
+    // from a try step, the setup's settings: the step again, which can now be tried
+    if (view === 'step' && st > 0 && CHAPTERS[ch].steps[st - 1] === 'try') return renderStep(0);
+    if (!atSettings()) return;
+    if (ready()) next(); else renderStep(0);
+  },
   back() {
     if (view === 'step') { prev(); return true; }
     if (view === 'lang' && langFrom) { const to = langFrom; langFrom = null; show(to); return true; }
@@ -195,5 +237,10 @@ const tour = {
     st = Math.min(+s || 0, steps(ch) - 1);
     return show(v);
   }
+  // back from trying a chapter out in the app: on with the next one
+  const tried = CHAPTERS.findIndex(c => c.id === CFG.after);
+  if (tried >= 0 && lang) { ch = Math.min(tried + 1, CHAPTERS.length - 1); st = 0; return show('step'); }
+  // a section of the settings opens its chapter (after the language page, when none was chosen yet)
+  if (opened >= 0 && lang) { ch = opened; st = 0; return show('step'); }
   show(lang && !CFG.first ? 'contents' : 'lang');
 })();

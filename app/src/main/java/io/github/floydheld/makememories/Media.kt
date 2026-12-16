@@ -62,8 +62,8 @@ class Meta(
     val hasTaken get() = found.any { it.first == "Taken (EXIF)" || it.first == "Recorded (video)" }
 }
 
-// Result of loading a file: metadata, the decoded photo (null for videos) and an accent color picked from it
-class Loaded(val meta: Meta, val drawable: Drawable?, val accent: Int?)
+// Result of loading a file: metadata and the decoded photo (null for videos)
+class Loaded(val meta: Meta, val drawable: Drawable?)
 
 // The photo the gallery hands to the move window: what it read of it already and its picture, so the move window and its info popup needn't
 // read them again
@@ -406,15 +406,14 @@ object Storage {
     // videos are read in small pieces, also from shares
     private fun retriever(p: String) = MediaMetadataRetriever().apply { if (isSmb(p)) setDataSource(SmbMediaSource(p)) else setDataSource(p) }
 
-    fun load(m: Media, maxSide: Int, wantAccent: Boolean): Loaded {
-        if (m.isVideo) return Loaded(m.meta ?: videoMeta(m), null, null)
+    fun load(m: Media, maxSide: Int): Loaded {
+        if (m.isVideo) return Loaded(m.meta ?: videoMeta(m), null)
         val bytes = readBytes(m.path)
         val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { dec, info, _ ->
             val scale = maxSide.toFloat() / max(info.size.width, info.size.height)
             if (scale < 1) dec.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
         }
-        val accent = if (wantAccent) accentOf(bytes) else null
-        return Loaded(photoMeta(m, bytes, drawable.intrinsicWidth, drawable.intrinsicHeight), drawable, accent)
+        return Loaded(photoMeta(m, bytes, drawable.intrinsicWidth, drawable.intrinsicHeight), drawable)
     }
 
     // Prefers the small preview inside the EXIF block, so only the start of the file is read
@@ -653,27 +652,6 @@ object Storage {
             r.release()
         }
     }
-
-    // Picks the most common clearly colored hue of a tiny version of the photo and brightens it to work on dark backgrounds
-    private fun accentOf(bytes: ByteArray): Int? = runCatching {
-        val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { dec, _, _ ->
-            dec.setTargetSize(32, 32)
-            dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-        val weight = FloatArray(12)
-        val sumHue = FloatArray(12)
-        val hsv = FloatArray(3)
-        for (y in 0 until bmp.height) for (x in 0 until bmp.width) {
-            Color.colorToHSV(bmp.getPixel(x, y), hsv)
-            val w = hsv[1] * hsv[2]
-            if (w < .12f) continue
-            val bin = (hsv[0] / 30).toInt().coerceIn(0, 11)
-            weight[bin] += w
-            sumHue[bin] += hsv[0] * w
-        }
-        val best = weight.indices.maxBy { weight[it] }
-        if (weight[best] == 0f) null else Color.HSVToColor(floatArrayOf(sumHue[best] / weight[best], .45f, .9f))
-    }.getOrNull()
 }
 
 // Album folders: "2024.05.01 Rome", named for the day the event started (see eventFolder), or "07 Garden", numbered. range: the event's last

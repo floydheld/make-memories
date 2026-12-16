@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- how many photos are marked of each kind; opens the shovel window (see Shovel), in the menu and on the start screen -->
+<!-- how many photos are marked of each kind, then "Apply…": one button, opening the shovel window (see Shovel), in the menu and on the
+     start screen -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
@@ -10,27 +11,6 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp">
-
-    <ImageView
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_undo" />
-
-    <ImageView
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginStart="8dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_check" />
-
-    <View
-        android:id="@+id/marksDivider"
-        android:layout_width="1dp"
-        android:layout_height="24dp"
-        android:layout_marginHorizontal="12dp"
-        android:alpha=".4"
-        android:background="?attr/colorOnSurfaceVariant" />
 
     <LinearLayout
         android:id="@+id/movedTally"
@@ -79,4 +59,22 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <View
+        android:id="@+id/marksDivider"
+        android:layout_width="1dp"
+        android:layout_height="24dp"
+        android:layout_marginHorizontal="12dp"
+        android:alpha=".4"
+        android:background="?attr/colorOnSurfaceVariant" />
+
+    <TextView
+        android:id="@+id/marksApply"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:text="Apply…"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 </LinearLayout>
