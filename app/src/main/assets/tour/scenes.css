@@ -736,20 +736,39 @@
 .sc-rotate.a .menu > *, .sc-rotate.a .menu .row > *, .sc-editApp.a .menu > *, .sc-editApp.a .menu .row > *, .sc-jump.a .menu > *, .sc-jump.a .menu .row > * { opacity: 1; transform: none; }
 
 /* ---- rotate ---- */
+/* the phone to the left, how other apps show the file to its right */
+.sc-rotate .phone { left: 54px; top: 4px; scale: .88; transform-origin: 0 0; }
 .sc-rotate .f1 { --x: 87px; --y: 345px; }
-.sc-rotate.a .f1 { opacity: 1; --x: 87px; --y: 338px; }
-.sc-rotate.b .f1 { --x: 139px; --y: 255px; }
-.sc-rotate.c .f1 { animation: tap1 .4s; }
-.sc-rotate.c .f1::after { animation: rip1 .6s; }
-.sc-rotate.c .vc:nth-child(2) .pic { transform: rotate(90deg) scale(.745); }
-.sc-rotate.d .f1 { --x: 87px; --y: 255px; }
-.sc-rotate.e .f1 { animation: tap2 .4s; }
-.sc-rotate.e .f1::after { animation: rip2 .6s; }
-.sc-rotate.e .vc:nth-child(2) .pic { transform: none; }
-.sc-rotate.f .f1 { opacity: 0; }
-.sc-rotate .lossless { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: center; gap: 6px; align-items: center; font-size: 10px; color: var(--accent); }
-.sc-rotate .phone { scale: .93; transform-origin: 50% 0; }
+.sc-rotate.a .f1 { opacity: 1; --x: 87px; --y: 338px; animation: tap1 .4s; }
+.sc-rotate.a .f1::after { animation: rip1 .6s; }
+.sc-rotate.b .f1 { --x: 139px; --y: 255px; animation: none; }
+.sc-rotate.b .f1::after { animation: none; }
+.sc-rotate.c .f1 { animation: tap2 .4s; }
+.sc-rotate.c .f1::after { animation: rip2 .6s; }
+.sc-rotate.d .f1 { opacity: 0; }
+/* the line on the right edge (the file's top is the castle's left), then at the top */
+/* outlined, as the accent may be the color of the picture where it lies */
+.sc-rotate .lip, .sc-sideways .lip { box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); left: auto; right: 0; top: 50%; width: 3px; height: 30px; margin: -15px 0 0; border-radius: 2px 0 0 2px; }
+.sc-rotate .lip { transition: right .5s, top .5s, width .5s, height .5s, margin .5s; }
+.sc-rotate.c .lip { right: 74px; top: 0; width: 26px; height: 2px; margin: 0; border-radius: 0 0 2px 2px; }
+.sc-rotate .oth { position: absolute; left: 222px; top: 112px; width: 98px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 9px; color: var(--muted); text-align: center; }
+.sc-rotate .ot { position: relative; width: 84px; height: 63px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #3b3f3b; transition: width .5s, height .5s; }
+.sc-rotate .ot .pic { left: 10.5px; top: -10.5px; width: 63px; height: 84px; transform: rotate(-90deg); transition: transform .5s, left .5s, top .5s; }
+.sc-rotate.c .ot { width: 63px; height: 84px; }
+.sc-rotate.c .ot .pic { left: 0; top: 0; transform: none; }
+.sc-rotate .lossless { position: absolute; left: 54px; width: 164px; bottom: -2px; display: flex; justify-content: center; gap: 6px; align-items: center; font-size: 10px; color: var(--accent); }
 .sc-rotate .lossless svg { width: 12px; height: 12px; color: var(--accent); }
+
+/* ---- sideways ---- */
+/* the wide photo turned to fill the screen lengthwise; then the phone turned, left side down, so it reads upright */
+.sc-sideways .phone { transition: transform 1.1s cubic-bezier(.45, 0, .2, 1); }
+.sc-sideways.a .phone { transform: rotate(-90deg) scale(.8); }
+.sc-sideways .vc:nth-child(2) .pic { inset: auto; left: -30px; top: 30px; width: 234px; height: 174px; transform: rotate(90deg); }
+.sc-sideways .tl { position: absolute; left: 257px; top: 177px; font-size: 9px; color: var(--accent); white-space: nowrap; transition: left 1.1s, top 1.1s; }
+.sc-sideways .tl::before { content: "← "; }
+.sc-sideways.a .tl { left: 104px; top: 98px; width: 100px; text-align: center; }
+.sc-sideways.a .tl::before { content: ""; }
+.sc-sideways.a .tl::after { content: " ↓"; }
 
 /* ---- info ---- */
 .pop { position: absolute; left: 6px; right: 6px; top: 46px; border-radius: 12px; background: rgba(28, 35, 29, .97); padding: 10px; z-index: 20; font-size: 7px; opacity: 0; transform: translateY(-8px) scale(.97);

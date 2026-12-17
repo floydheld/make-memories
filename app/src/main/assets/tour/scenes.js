@@ -232,6 +232,12 @@ const SCENES = {
     i: 1,
     steps: [[300, 'a'], [800, 'b'], [1300, 'c'], [1800, 'd'], [2300, 'e'], [2800, 'f'], [3300, 'g']], loop: 7000,
   }),
+  // A wide photo lies sideways, as large as it gets; turning the phone, it reads upright. The line marks its top edge either way.
+  sideways: () => ({
+    html: phone(viewer({ pics: ['castle', 'lake', 'autumn'] })) + `<span class="tl">${L('topEdge')}</span>`,
+    i: 1,
+    steps: [[1300, 'a']], frames: [0, 1],
+  }),
   // a tap on the right: the next one; on the left: back
   tap: () => ({
     html: phone(viewer() + `<i class="half r"></i><i class="half l"></i>` + finger()),
@@ -341,11 +347,14 @@ const SCENES = {
     i: 1,
     steps: [[400, 'a'], [800, 'b'], [900, 'o1'], [1250, 'o2'], [1600, 'o3'], [1950, 'o4'], [2300, 'o5'], [2650, 'o6'], [3300, 'end']], loop: 7200,
   }),
-  // turned to the right and back, losslessly
+  // Which side is up: a photo saved lying (its top to the left) shows upright all the same, as it is wide and so shown sideways (see
+  // sideways), but its line is on the side, and other apps show it lying. Turned right, it is shown just as before: only the line moves
+  // to the top, and other apps show it upright.
   rotate: () => ({
-    html: phone(viewer() + menu() + finger()) + `<div class="lossless">${I('check')}<span>JPEG · HEIC · MP4</span></div>`,
+    html: phone(viewer({ pics: ['lake', 'castle', 'autumn'] }) + menu() + finger()) +
+      `<div class="oth"><div class="ot">${pic('castle')}</div><span>${L('otherApps')}</span></div><div class="lossless">${I('check')}<span>JPEG · HEIC · MP4</span></div>`,
     i: 1,
-    steps: [[400, 'a'], [700, 'b'], [1400, 'c'], [1700, 'd'], [2900, 'e'], [3200, 'f']], frames: [3], loop: 5000,
+    steps: [[500, 'a'], [1100, 'b'], [1500, 'c'], [2800, 'd']], frames: [0, 4],
   }),
   // the photo info: everything about it, rename, edit the date
   info: () => ({
